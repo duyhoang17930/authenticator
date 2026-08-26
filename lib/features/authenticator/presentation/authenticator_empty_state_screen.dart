@@ -3,6 +3,7 @@ import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/core/widgets/app_primary_button.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/manual-authenticator-entry-screen.dart';
+import 'package:authenticator/features/authenticator/presentation/qr-authenticator-scan-screen.dart';
 import 'package:authenticator/features/authenticator/presentation/totp-second-ticker.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/add-authenticator-account-sheet.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/authenticator-account-card.dart';
@@ -120,9 +121,18 @@ class _AuthenticatorEmptyStateScreenState
   Future<void> _showAddAccountSheet() {
     return showAddAuthenticatorAccountSheet(
       context,
-      onScanQrCode: () => _announceDeferredFeature('QR scanning'),
+      onScanQrCode: _openQrScanner,
       onManualSetup: _openManualSetup,
     );
+  }
+
+  Future<void> _openQrScanner() async {
+    final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
+      MaterialPageRoute(builder: (_) => const QrAuthenticatorScanScreen()),
+    );
+    if (!mounted || savedDraft == null) return;
+
+    widget.onAccountAdded(savedDraft);
   }
 
   Future<void> _openManualSetup({AuthenticatorAccountDraft? initialDraft}) async {
@@ -170,12 +180,6 @@ class _AuthenticatorEmptyStateScreenState
   void _clearSearch() {
     _searchController.clear();
     setState(() {});
-  }
-
-  void _announceDeferredFeature(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$feature comes in the next slice.')),
-    );
   }
 }
 
