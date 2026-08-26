@@ -1,6 +1,7 @@
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_radius.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
+import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/authenticator_empty_state_screen.dart';
 import 'package:authenticator/features/passwords/presentation/passwords_placeholder_screen.dart';
 import 'package:authenticator/features/settings/presentation/settings_placeholder_screen.dart';
@@ -15,12 +16,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
-
-  static const _screens = [
-    AuthenticatorEmptyStateScreen(),
-    PasswordsPlaceholderScreen(),
-    SettingsPlaceholderScreen(),
-  ];
+  final List<AuthenticatorAccountDraft> _accounts = [];
 
   static const _items = [
     _HomeNavItem(
@@ -43,6 +39,14 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final screens = [
+      AuthenticatorEmptyStateScreen(
+        accounts: _accounts,
+        onAccountAdded: _addAccount,
+      ),
+      const PasswordsPlaceholderScreen(),
+      const SettingsPlaceholderScreen(),
+    ];
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -51,7 +55,7 @@ class _HomeShellState extends State<HomeShell> {
           Positioned.fill(
             child: Padding(
               padding: EdgeInsets.only(bottom: bottomInset + 96),
-              child: IndexedStack(index: _selectedIndex, children: _screens),
+              child: IndexedStack(index: _selectedIndex, children: screens),
             ),
           ),
           Positioned(
@@ -67,6 +71,13 @@ class _HomeShellState extends State<HomeShell> {
         ],
       ),
     );
+  }
+
+  void _addAccount(AuthenticatorAccountDraft account) {
+    setState(() {
+      _selectedIndex = 0;
+      _accounts.insert(0, account);
+    });
   }
 }
 

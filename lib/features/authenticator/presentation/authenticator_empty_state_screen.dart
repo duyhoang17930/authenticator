@@ -5,10 +5,20 @@ import 'package:authenticator/core/constants/app_radius.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/core/widgets/app_primary_button.dart';
 import 'package:authenticator/core/widgets/security_illustration.dart';
+import 'package:authenticator/data/models/authenticator-account-draft.dart';
+import 'package:authenticator/features/authenticator/presentation/manual-authenticator-entry-screen.dart';
+import 'package:authenticator/features/authenticator/presentation/widgets/authenticator-account-card.dart';
 import 'package:flutter/material.dart';
 
 class AuthenticatorEmptyStateScreen extends StatelessWidget {
-  const AuthenticatorEmptyStateScreen({super.key});
+  const AuthenticatorEmptyStateScreen({
+    required this.accounts,
+    required this.onAccountAdded,
+    super.key,
+  });
+
+  final List<AuthenticatorAccountDraft> accounts;
+  final ValueChanged<AuthenticatorAccountDraft> onAccountAdded;
 
   @override
   Widget build(BuildContext context) {
@@ -19,45 +29,78 @@ class AuthenticatorEmptyStateScreen extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Authenticator',
-                      style: Theme.of(context).textTheme.displayLarge,
+          child: accounts.isEmpty
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Authenticator',
+                            style: Theme.of(context).textTheme.displayLarge,
+                          ),
+                        ),
+                        const _CloudSyncIndicator(),
+                      ],
                     ),
-                  ),
-                  const _CloudSyncIndicator(),
-                ],
-              ),
-              const SizedBox(height: 72),
-              Center(
-                child: SecurityIllustration(size: min(screenWidth * 0.78, 320)),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                'Add your first\naccount',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: 320,
-                child: Text(
-                  'Protect your accounts with two-step verification.',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                    const SizedBox(height: 72),
+                    Center(
+                      child: SecurityIllustration(
+                        size: min(screenWidth * 0.78, 320),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      'Add your first\naccount',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(
+                      width: 320,
+                      child: Text(
+                        'Protect your accounts with two-step verification.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                    AppPrimaryButton(
+                      label: 'Add new',
+                      leadingIcon: Icons.add_rounded,
+                      onPressed: () => _showAddAccountSheet(context),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Authenticator',
+                            style: Theme.of(context).textTheme.displayLarge,
+                          ),
+                        ),
+                        const _CloudSyncIndicator(),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'Your verification codes refresh automatically.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    AppPrimaryButton(
+                      label: 'Add new',
+                      leadingIcon: Icons.add_rounded,
+                      onPressed: () => _showAddAccountSheet(context),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    for (final account in accounts)
+                      AuthenticatorAccountCard(account: account),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 40),
-              AppPrimaryButton(
-                label: 'Add new',
-                leadingIcon: Icons.add_rounded,
-                onPressed: () => _showAddAccountSheet(context),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -101,11 +144,9 @@ class AuthenticatorEmptyStateScreen extends StatelessWidget {
                   _SheetOption(
                     label: 'Enter setup key',
                     icon: Icons.keyboard_alt_outlined,
-                    onTap: () => _announceDeferredFeature(
-                      context,
-                      sheetContext,
-                      'Manual setup',
-                    ),
+                    onTap: () {
+                      _openManualSetup(context, sheetContext);
+                    },
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   TextButton(
@@ -119,6 +160,20 @@ class AuthenticatorEmptyStateScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _openManualSetup(
+    BuildContext context,
+    BuildContext sheetContext,
+  ) async {
+    Navigator.of(sheetContext).pop();
+
+    final draft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
+      MaterialPageRoute(builder: (_) => const ManualAuthenticatorEntryScreen()),
+    );
+    if (draft != null) {
+      onAccountAdded(draft);
+    }
   }
 
   void _announceDeferredFeature(
