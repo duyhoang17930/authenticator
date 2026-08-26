@@ -8,7 +8,11 @@ import 'package:authenticator/services/base32-service.dart';
 import 'package:flutter/material.dart';
 
 class ManualAuthenticatorEntryScreen extends StatefulWidget {
-  const ManualAuthenticatorEntryScreen({super.key});
+  const ManualAuthenticatorEntryScreen({this.initialDraft, super.key});
+
+  final AuthenticatorAccountDraft? initialDraft;
+
+  bool get isEditing => initialDraft != null;
 
   @override
   State<ManualAuthenticatorEntryScreen> createState() =>
@@ -29,6 +33,22 @@ class _ManualAuthenticatorEntryScreenState
   bool _showAdvanced = false;
 
   @override
+  void initState() {
+    super.initState();
+    final draft = widget.initialDraft;
+    if (draft == null) return;
+
+    _issuerController.text = draft.issuer;
+    _accountController.text = draft.accountName;
+    _secretController.text = draft.normalizedSecret;
+    _algorithm = draft.algorithm;
+    _digits = draft.digits;
+    _period = draft.period;
+    _showAdvanced =
+        _algorithm != TotpAlgorithm.sha1 || _digits != 6 || _period != 30;
+  }
+
+  @override
   void dispose() {
     _issuerController.dispose();
     _accountController.dispose();
@@ -43,7 +63,11 @@ class _ManualAuthenticatorEntryScreenState
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        title: const Text('Add authenticator account'),
+        title: Text(
+          widget.isEditing
+              ? 'Edit authenticator account'
+              : 'Add authenticator account',
+        ),
       ),
       body: SafeArea(
         child: Form(
@@ -60,10 +84,11 @@ class _ManualAuthenticatorEntryScreenState
                       controller: _issuerController,
                       label: 'Service name',
                       hint: 'ex: Google',
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Service name is required.'
-                          : null,
+                      validator: (value) {
+                        return value == null || value.trim().isEmpty
+                            ? 'Service name is required.'
+                            : null;
+                      },
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     _buildTextField(
@@ -96,9 +121,7 @@ class _ManualAuthenticatorEntryScreenState
                             ? Icons.expand_less_rounded
                             : Icons.expand_more_rounded,
                       ),
-                      onTap: () {
-                        setState(() => _showAdvanced = !_showAdvanced);
-                      },
+                      onTap: () => setState(() => _showAdvanced = !_showAdvanced),
                     ),
                     if (_showAdvanced) ...[
                       _buildDropdownCard<TotpAlgorithm>(
@@ -127,7 +150,9 @@ class _ManualAuthenticatorEntryScreenState
                     ],
                     const SizedBox(height: AppSpacing.xxl),
                     AppPrimaryButton(
-                      label: 'Review account',
+                      label: widget.isEditing
+                          ? 'Review changes'
+                          : 'Review account',
                       trailingIcon: Icons.arrow_forward_rounded,
                       onPressed: _submit,
                     ),
@@ -154,15 +179,15 @@ class _ManualAuthenticatorEntryScreenState
       autocorrect: autocorrect,
       decoration: InputDecoration(labelText: label, hintText: hint),
       onChanged: (value) {
-        if (controller == _secretController) {
-          final normalized = _base32Service.normalize(value);
-          if (normalized != value) {
-            controller.value = TextEditingValue(
-              text: normalized,
-              selection: TextSelection.collapsed(offset: normalized.length),
-            );
-          }
-        }
+        if (controller != _secretController) return;
+
+        final normalized = _base32Service.normalize(value);
+        if (normalized == value) return;
+
+        controller.value = TextEditingValue(
+          text: normalized,
+          selection: TextSelection.collapsed(offset: normalized.length),
+        );
       },
     );
   }
@@ -175,7 +200,7 @@ class _ManualAuthenticatorEntryScreenState
     required ValueChanged<T> onChanged,
   }) {
     return DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       decoration: InputDecoration(labelText: label),
       items: items
           .map(
@@ -206,7 +231,10 @@ class _ManualAuthenticatorEntryScreenState
 
     final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
       MaterialPageRoute(
-        builder: (_) => AuthenticatorAccountPreviewScreen(draft: draft),
+        builder: (_) => AuthenticatorAccountPreviewScreen(
+          draft: draft,
+          saveLabel: widget.isEditing ? 'Save changes' : 'Save account',
+        ),
       ),
     );
     if (savedDraft != null && mounted) {

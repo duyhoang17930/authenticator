@@ -3,6 +3,7 @@ import 'package:authenticator/core/constants/app_radius.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/authenticator_empty_state_screen.dart';
+import 'package:authenticator/features/authenticator/presentation/totp-second-ticker.dart';
 import 'package:authenticator/features/passwords/presentation/passwords_placeholder_screen.dart';
 import 'package:authenticator/features/settings/presentation/settings_placeholder_screen.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
   final List<AuthenticatorAccountDraft> _accounts = [];
+  final TotpSecondTicker _totpTicker = TotpSecondTicker();
 
   static const _items = [
     _HomeNavItem(
@@ -37,12 +39,21 @@ class _HomeShellState extends State<HomeShell> {
   ];
 
   @override
+  void dispose() {
+    _totpTicker.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final screens = [
       AuthenticatorEmptyStateScreen(
         accounts: _accounts,
+        ticker: _totpTicker,
         onAccountAdded: _addAccount,
+        onAccountUpdated: _updateAccount,
+        onAccountDeleted: _deleteAccount,
       ),
       const PasswordsPlaceholderScreen(),
       const SettingsPlaceholderScreen(),
@@ -78,6 +89,20 @@ class _HomeShellState extends State<HomeShell> {
       _selectedIndex = 0;
       _accounts.insert(0, account);
     });
+  }
+
+  void _updateAccount(
+    AuthenticatorAccountDraft current,
+    AuthenticatorAccountDraft updated,
+  ) {
+    final index = _accounts.indexOf(current);
+    if (index < 0) return;
+
+    setState(() => _accounts[index] = updated);
+  }
+
+  void _deleteAccount(AuthenticatorAccountDraft account) {
+    setState(() => _accounts.remove(account));
   }
 }
 

@@ -30,7 +30,7 @@ class TotpService {
       secretKey: SecretKey(secretBytes),
     );
 
-    final hash = await mac.bytes;
+    final hash = mac.bytes;
     final offset = hash.last & 0x0F;
     final binary =
         ((hash[offset] & 0x7F) << 24) |

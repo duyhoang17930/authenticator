@@ -2,35 +2,62 @@ import 'dart:async';
 
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
+import 'package:authenticator/features/authenticator/presentation/totp-second-ticker.dart';
 import 'package:authenticator/services/totp-service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+enum _AccountMenuAction { edit, delete }
+
 class AuthenticatorAccountCard extends StatefulWidget {
-  const AuthenticatorAccountCard({required this.account, super.key});
+  const AuthenticatorAccountCard({
+    required this.account,
+    required this.ticker,
+    this.onEdit,
+    this.onDelete,
+    super.key,
+  });
 
   final AuthenticatorAccountDraft account;
+  final TotpSecondTicker ticker;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
-  State<AuthenticatorAccountCard> createState() => _AuthenticatorAccountCardState();
+  State<AuthenticatorAccountCard> createState() =>
+      _AuthenticatorAccountCardState();
 }
 
 class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
   final TotpService _totpService = TotpService();
-  Timer? _timer;
   String _code = '••• •••';
   int _remainingSeconds = 30;
+  bool _isRefreshing = false;
+
+  bool get _showsMenu => widget.onEdit != null || widget.onDelete != null;
 
   @override
   void initState() {
     super.initState();
+    widget.ticker.addListener(_refresh);
     _refresh();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
+  }
+
+  @override
+  void didUpdateWidget(covariant AuthenticatorAccountCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.ticker != widget.ticker) {
+      oldWidget.ticker.removeListener(_refresh);
+      widget.ticker.addListener(_refresh);
+    }
+    if (oldWidget.account != widget.account) {
+      _refresh();
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    widget.ticker.removeListener(_refresh);
     super.dispose();
   }
 
@@ -53,6 +80,7 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _ProviderAvatar(label: widget.account.issuer),
               const SizedBox(width: 12),
@@ -72,6 +100,28 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
                   ],
                 ),
               ),
+              if (_showsMenu)
+                PopupMenuButton<_AccountMenuAction>(
+                  onSelected: _handleMenuAction,
+                  itemBuilder: (context) {
+                    return [
+                      if (widget.onEdit != null)
+                        const PopupMenuItem(
+                          value: _AccountMenuAction.edit,
+                          child: Text('Edit'),
+                        ),
+                      if (widget.onDelete != null)
+                        const PopupMenuItem(
+                          value: _AccountMenuAction.delete,
+                          child: Text('Delete'),
+                        ),
+                    ];
+                  },
+                  icon: const Icon(
+                    Icons.more_vert_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 18),
@@ -102,24 +152,45 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
     );
   }
 
-  Future<void> _refresh() async {
-    final code = await _totpService.generateCode(
-      secret: widget.account.secret,
-      algorithm: widget.account.algorithm,
-      digits: widget.account.digits,
-      period: widget.account.period,
-    );
-    if (!mounted) return;
+  void _handleMenuAction(_AccountMenuAction action) {
+    switch (action) {
+      case _AccountMenuAction.edit:
+        widget.onEdit?.call();
+        return;
+      case _AccountMenuAction.delete:
+        widget.onDelete?.call();
+        return;
+    }
+  }
 
-    setState(() {
-      _code = _totpService.formatCode(code);
-      _remainingSeconds = _totpService.remainingSeconds(period: widget.account.period);
-    });
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    _isRefreshing = true;
+
+    try {
+      final code = await _totpService.generateCode(
+        secret: widget.account.secret,
+        algorithm: widget.account.algorithm,
+        digits: widget.account.digits,
+        period: widget.account.period,
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _code = _totpService.formatCode(code);
+        _remainingSeconds = _totpService.remainingSeconds(
+          period: widget.account.period,
+        );
+      });
+    } finally {
+      _isRefreshing = false;
+    }
   }
 
   Future<void> _copyCode() async {
     await Clipboard.setData(ClipboardData(text: _code.replaceAll(' ', '')));
     if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Code copied.')),
     );

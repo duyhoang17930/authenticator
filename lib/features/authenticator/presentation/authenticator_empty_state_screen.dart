@@ -1,187 +1,178 @@
-import 'dart:math';
-
 import 'package:authenticator/core/constants/app_colors.dart';
-import 'package:authenticator/core/constants/app_radius.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/core/widgets/app_primary_button.dart';
-import 'package:authenticator/core/widgets/security_illustration.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/manual-authenticator-entry-screen.dart';
+import 'package:authenticator/features/authenticator/presentation/totp-second-ticker.dart';
+import 'package:authenticator/features/authenticator/presentation/widgets/add-authenticator-account-sheet.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/authenticator-account-card.dart';
+import 'package:authenticator/features/authenticator/presentation/widgets/authenticator-empty-placeholder.dart';
+import 'package:authenticator/features/authenticator/presentation/widgets/authenticator-search-field.dart';
 import 'package:flutter/material.dart';
 
-class AuthenticatorEmptyStateScreen extends StatelessWidget {
+class AuthenticatorEmptyStateScreen extends StatefulWidget {
   const AuthenticatorEmptyStateScreen({
     required this.accounts,
+    required this.ticker,
     required this.onAccountAdded,
+    required this.onAccountUpdated,
+    required this.onAccountDeleted,
     super.key,
   });
 
   final List<AuthenticatorAccountDraft> accounts;
+  final TotpSecondTicker ticker;
   final ValueChanged<AuthenticatorAccountDraft> onAccountAdded;
+  final void Function(
+    AuthenticatorAccountDraft current,
+    AuthenticatorAccountDraft updated,
+  ) onAccountUpdated;
+  final ValueChanged<AuthenticatorAccountDraft> onAccountDeleted;
+
+  @override
+  State<AuthenticatorEmptyStateScreen> createState() =>
+      _AuthenticatorEmptyStateScreenState();
+}
+
+class _AuthenticatorEmptyStateScreenState
+    extends State<AuthenticatorEmptyStateScreen> {
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
+    final filteredAccounts = widget.accounts.where(_matchesSearch).toList();
+    final showSearch =
+        widget.accounts.length > 3 || _searchController.text.isNotEmpty;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: accounts.isEmpty
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Authenticator',
-                            style: Theme.of(context).textTheme.displayLarge,
-                          ),
-                        ),
-                        const _CloudSyncIndicator(),
-                      ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Authenticator',
+                      style: Theme.of(context).textTheme.displayLarge,
                     ),
-                    const SizedBox(height: 72),
-                    Center(
-                      child: SecurityIllustration(
-                        size: min(screenWidth * 0.78, 320),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    Text(
-                      'Add your first\naccount',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    SizedBox(
-                      width: 320,
-                      child: Text(
-                        'Protect your accounts with two-step verification.',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-                    AppPrimaryButton(
-                      label: 'Add new',
-                      leadingIcon: Icons.add_rounded,
-                      onPressed: () => _showAddAccountSheet(context),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Authenticator',
-                            style: Theme.of(context).textTheme.displayLarge,
-                          ),
-                        ),
-                        const _CloudSyncIndicator(),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Your verification codes refresh automatically.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    AppPrimaryButton(
-                      label: 'Add new',
-                      leadingIcon: Icons.add_rounded,
-                      onPressed: () => _showAddAccountSheet(context),
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    for (final account in accounts)
-                      AuthenticatorAccountCard(account: account),
-                  ],
+                  ),
+                  const _CloudSyncIndicator(),
+                ],
+              ),
+              if (widget.accounts.isEmpty)
+                AuthenticatorEmptyPlaceholder(onAddAccount: _showAddAccountSheet)
+              else ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Your verification codes refresh automatically.',
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
+                if (showSearch) ...[
+                  const SizedBox(height: AppSpacing.xl),
+                  AuthenticatorSearchField(
+                    controller: _searchController,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.xl),
+                AppPrimaryButton(
+                  label: 'Add new',
+                  leadingIcon: Icons.add_rounded,
+                  onPressed: _showAddAccountSheet,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                if (filteredAccounts.isEmpty)
+                  _NoSearchResults(onClear: _clearSearch)
+                else
+                  for (final account in filteredAccounts)
+                    AuthenticatorAccountCard(
+                      account: account,
+                      ticker: widget.ticker,
+                      onEdit: () => _openManualSetup(initialDraft: account),
+                      onDelete: () => _confirmDelete(account),
+                    ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _showAddAccountSheet(BuildContext context) {
-    return showModalBottomSheet<void>(
+  bool _matchesSearch(AuthenticatorAccountDraft account) {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return true;
+
+    return account.issuer.toLowerCase().contains(query) ||
+        account.accountName.toLowerCase().contains(query);
+  }
+
+  Future<void> _showAddAccountSheet() {
+    return showAddAuthenticatorAccountSheet(
+      context,
+      onScanQrCode: () => _announceDeferredFeature('QR scanning'),
+      onManualSetup: _openManualSetup,
+    );
+  }
+
+  Future<void> _openManualSetup({AuthenticatorAccountDraft? initialDraft}) async {
+    final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
+      MaterialPageRoute(
+        builder: (_) => ManualAuthenticatorEntryScreen(initialDraft: initialDraft),
+      ),
+    );
+    if (!mounted || savedDraft == null) return;
+
+    if (initialDraft == null) {
+      widget.onAccountAdded(savedDraft);
+      return;
+    }
+
+    widget.onAccountUpdated(initialDraft, savedDraft);
+  }
+
+  Future<void> _confirmDelete(AuthenticatorAccountDraft account) async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      useSafeArea: true,
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.large),
+      builder: (context) {
+        return AlertDialog(
+          title: Text('Delete ${account.issuer}?'),
+          content: const Text('This account will be removed from the list.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 42,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: AppColors.separator,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  _SheetOption(
-                    label: 'Scan QR code',
-                    icon: Icons.qr_code_scanner_rounded,
-                    onTap: () => _announceDeferredFeature(
-                      context,
-                      sheetContext,
-                      'QR scanning',
-                    ),
-                  ),
-                  _SheetOption(
-                    label: 'Enter setup key',
-                    icon: Icons.keyboard_alt_outlined,
-                    onTap: () {
-                      _openManualSetup(context, sheetContext);
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TextButton(
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                ],
-              ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Delete'),
             ),
-          ),
+          ],
         );
       },
     );
-  }
 
-  Future<void> _openManualSetup(
-    BuildContext context,
-    BuildContext sheetContext,
-  ) async {
-    Navigator.of(sheetContext).pop();
-
-    final draft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
-      MaterialPageRoute(builder: (_) => const ManualAuthenticatorEntryScreen()),
-    );
-    if (draft != null) {
-      onAccountAdded(draft);
+    if (confirmed == true) {
+      widget.onAccountDeleted(account);
     }
   }
 
-  void _announceDeferredFeature(
-    BuildContext context,
-    BuildContext sheetContext,
-    String feature,
-  ) {
-    Navigator.of(sheetContext).pop();
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() {});
+  }
+
+  void _announceDeferredFeature(String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('$feature comes in the next slice.')),
     );
@@ -225,24 +216,33 @@ class _CloudSyncIndicator extends StatelessWidget {
   }
 }
 
-class _SheetOption extends StatelessWidget {
-  const _SheetOption({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
+class _NoSearchResults extends StatelessWidget {
+  const _NoSearchResults({required this.onClear});
 
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: AppColors.textPrimary),
-      title: Text(label, style: Theme.of(context).textTheme.titleLarge),
-      onTap: onTap,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('No matching accounts.', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Try a different issuer or account name.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextButton(onPressed: onClear, child: const Text('Clear search')),
+        ],
+      ),
     );
   }
 }

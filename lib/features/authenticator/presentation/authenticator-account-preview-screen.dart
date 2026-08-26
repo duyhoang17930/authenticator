@@ -8,9 +8,14 @@ import 'package:authenticator/services/totp-service.dart';
 import 'package:flutter/material.dart';
 
 class AuthenticatorAccountPreviewScreen extends StatefulWidget {
-  const AuthenticatorAccountPreviewScreen({required this.draft, super.key});
+  const AuthenticatorAccountPreviewScreen({
+    required this.draft,
+    this.saveLabel = 'Save account',
+    super.key,
+  });
 
   final AuthenticatorAccountDraft draft;
+  final String saveLabel;
 
   @override
   State<AuthenticatorAccountPreviewScreen> createState() =>
@@ -106,7 +111,7 @@ class _AuthenticatorAccountPreviewScreenState
                   ),
                   const Spacer(),
                   AppPrimaryButton(
-                    label: 'Save account',
+                    label: widget.saveLabel,
                     trailingIcon: Icons.check_rounded,
                     onPressed: () => Navigator.of(context).pop(widget.draft),
                   ),

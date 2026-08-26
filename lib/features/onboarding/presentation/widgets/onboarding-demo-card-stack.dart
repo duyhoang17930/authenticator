@@ -12,7 +12,7 @@ class OnboardingDemoCardStack extends StatelessWidget {
       height: 310,
       child: Stack(
         clipBehavior: Clip.none,
-        children: const [
+        children: [
           Positioned(
             left: 28,
             top: 124,
