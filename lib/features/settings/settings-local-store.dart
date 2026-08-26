@@ -5,6 +5,10 @@ class SettingsLocalStore {
   static const _themeModeKey = 'settings_theme_mode';
   static const _appleWatchEnabledKey = 'settings_apple_watch_enabled';
   static const _autoLockSecondsKey = 'settings_auto_lock_seconds';
+  static const _otpClipboardTimeoutSecondsKey =
+      'settings_otp_clipboard_timeout_seconds';
+  static const _passwordClipboardTimeoutSecondsKey =
+      'settings_password_clipboard_timeout_seconds';
   static const _selectedAppIconKey = 'settings_selected_app_icon';
 
   Future<ThemeMode> getThemeMode() async {
@@ -45,6 +49,32 @@ class SettingsLocalStore {
   Future<void> setAutoLockTimeout(Duration value) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setInt(_autoLockSecondsKey, value.inSeconds);
+  }
+
+  Future<Duration> getOtpClipboardTimeout() async {
+    final preferences = await SharedPreferences.getInstance();
+    final seconds = preferences.getInt(_otpClipboardTimeoutSecondsKey) ?? 30;
+    return Duration(seconds: seconds);
+  }
+
+  Future<void> setOtpClipboardTimeout(Duration value) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt(_otpClipboardTimeoutSecondsKey, value.inSeconds);
+  }
+
+  Future<Duration> getPasswordClipboardTimeout() async {
+    final preferences = await SharedPreferences.getInstance();
+    final seconds =
+        preferences.getInt(_passwordClipboardTimeoutSecondsKey) ?? 60;
+    return Duration(seconds: seconds);
+  }
+
+  Future<void> setPasswordClipboardTimeout(Duration value) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt(
+      _passwordClipboardTimeoutSecondsKey,
+      value.inSeconds,
+    );
   }
 
   Future<String> getSelectedAppIconId() async {

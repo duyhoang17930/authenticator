@@ -30,64 +30,72 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: widget.onSkip,
-                      child: const Text('Skip'),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 640,
+                    minHeight: constraints.maxHeight - 36,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: widget.onSkip,
+                            child: const Text('Skip'),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
+                          'Make your account\nmore secure',
+                          style: Theme.of(context).textTheme.displayLarge,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          _isConfirming
+                              ? 'Repeat your 6-digit PIN'
+                              : 'Enter 6 digits to create a PIN',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        Center(
+                          child: PinIndicator(
+                            length: _currentPin.length,
+                            hasError: _errorText != null,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        SizedBox(
+                          height: 24,
+                          child: Center(
+                            child: Text(
+                              _errorText ?? '',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: AppColors.red),
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Center(
+                          child: PinKeypad(
+                            enabled: true,
+                            onDigit: _handleDigit,
+                            onBackspace: _handleBackspace,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    'Make your account\nmore secure',
-                    style: Theme.of(context).textTheme.displayLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    _isConfirming
-                        ? 'Repeat your 6-digit PIN'
-                        : 'Enter 6 digits to create a PIN',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  Center(
-                    child: PinIndicator(
-                      length: _currentPin.length,
-                      hasError: _errorText != null,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  SizedBox(
-                    height: 24,
-                    child: Center(
-                      child: Text(
-                        _errorText ?? '',
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.copyWith(color: AppColors.red),
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Center(
-                    child: PinKeypad(
-                      enabled: true,
-                      onDigit: _handleDigit,
-                      onBackspace: _handleBackspace,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

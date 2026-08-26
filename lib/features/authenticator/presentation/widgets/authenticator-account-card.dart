@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:authenticator/core/constants/app_colors.dart';
+import 'package:authenticator/core/security/clipboard-security-service.dart';
 import 'package:authenticator/core/security/pin-verifier-service.dart';
 import 'package:authenticator/core/security/secure-storage-service.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/totp-second-ticker.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/copy-setup-key-access-dialog.dart';
+import 'package:authenticator/features/settings/settings-local-store.dart';
 import 'package:authenticator/services/totp-service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -38,6 +40,7 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
   final PinVerifierService _pinVerifierService = PinVerifierService(
     const FlutterSecureStorageService(),
   );
+  final SettingsLocalStore _settingsStore = SettingsLocalStore();
   String _code = '••• •••';
   int _remainingSeconds = 30;
   bool _isRefreshing = false;
@@ -219,7 +222,12 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
   }
 
   Future<void> _copyCode() async {
-    await Clipboard.setData(ClipboardData(text: _code.replaceAll(' ', '')));
+    final timeout = await _settingsStore.getOtpClipboardTimeout();
+    await ClipboardSecurityService.instance.copyText(
+      _code.replaceAll(' ', ''),
+      slot: ClipboardClearSlot.otp,
+      clearAfter: timeout,
+    );
     await HapticFeedback.selectionClick();
     if (!mounted) return;
 
@@ -235,8 +243,11 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
     );
     if (!mounted || !isAllowed) return;
 
-    await Clipboard.setData(
-      ClipboardData(text: widget.account.normalizedSecret),
+    final timeout = await _settingsStore.getOtpClipboardTimeout();
+    await ClipboardSecurityService.instance.copyText(
+      widget.account.normalizedSecret,
+      slot: ClipboardClearSlot.otp,
+      clearAfter: timeout,
     );
     await HapticFeedback.selectionClick();
     if (!mounted) return;

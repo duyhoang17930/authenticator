@@ -1,7 +1,9 @@
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
+import 'package:authenticator/core/security/clipboard-security-service.dart';
 import 'package:authenticator/data/models/password-entry-draft.dart';
 import 'package:authenticator/features/passwords/presentation/password-entry-form-screen.dart';
+import 'package:authenticator/features/settings/settings-local-store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -24,7 +26,9 @@ class PasswordEntryDetailsScreen extends StatefulWidget {
       _PasswordEntryDetailsScreenState();
 }
 
-class _PasswordEntryDetailsScreenState extends State<PasswordEntryDetailsScreen> {
+class _PasswordEntryDetailsScreenState
+    extends State<PasswordEntryDetailsScreen> {
+  final SettingsLocalStore _settingsStore = SettingsLocalStore();
   bool _isPasswordVisible = false;
   late PasswordEntryDraft _entry;
 
@@ -86,10 +90,16 @@ class _PasswordEntryDetailsScreenState extends State<PasswordEntryDetailsScreen>
                     trailing: IconButton(
                       onPressed: _entry.username.isEmpty
                           ? null
-                          : () => _copyValue(
-                              _entry.username,
-                              'Username copied.',
-                            ),
+                          : () async {
+                              final timeout = await _settingsStore
+                                  .getPasswordClipboardTimeout();
+                              await _copyValue(
+                                _entry.username,
+                                'Username copied.',
+                                slot: ClipboardClearSlot.password,
+                                timeout: timeout,
+                              );
+                            },
                       icon: const Icon(
                         Icons.copy_rounded,
                         color: AppColors.bluePrimary,
@@ -125,10 +135,16 @@ class _PasswordEntryDetailsScreenState extends State<PasswordEntryDetailsScreen>
                         IconButton(
                           onPressed: _entry.password.isEmpty
                               ? null
-                              : () => _copyValue(
-                                  _entry.password,
-                                  'Password copied.',
-                                ),
+                              : () async {
+                                  final timeout = await _settingsStore
+                                      .getPasswordClipboardTimeout();
+                                  await _copyValue(
+                                    _entry.password,
+                                    'Password copied.',
+                                    slot: ClipboardClearSlot.password,
+                                    timeout: timeout,
+                                  );
+                                },
                           icon: const Icon(
                             Icons.copy_rounded,
                             color: AppColors.bluePrimary,
@@ -166,8 +182,17 @@ class _PasswordEntryDetailsScreenState extends State<PasswordEntryDetailsScreen>
     return '•' * _entry.password.length.clamp(8, 16);
   }
 
-  Future<void> _copyValue(String value, String message) async {
-    await Clipboard.setData(ClipboardData(text: value));
+  Future<void> _copyValue(
+    String value,
+    String message, {
+    required ClipboardClearSlot slot,
+    required Duration timeout,
+  }) async {
+    await ClipboardSecurityService.instance.copyText(
+      value,
+      slot: slot,
+      clearAfter: timeout,
+    );
     await HapticFeedback.selectionClick();
     if (!mounted) return;
 
@@ -180,14 +205,19 @@ class _PasswordEntryDetailsScreenState extends State<PasswordEntryDetailsScreen>
     final uri = _launchUri;
     if (uri == null) return;
 
-    final didLaunch = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final didLaunch = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
     if (!mounted) return;
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(didLaunch ? 'Opened website.' : 'Could not open website.'),
+          content: Text(
+            didLaunch ? 'Opened website.' : 'Could not open website.',
+          ),
         ),
       );
   }
@@ -270,7 +300,10 @@ class _HeaderCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.serviceName, style: Theme.of(context).textTheme.headlineMedium),
+                Text(
+                  entry.serviceName,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   entry.username.isEmpty ? 'Password entry' : entry.username,
@@ -315,7 +348,9 @@ class _InfoCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
-        crossAxisAlignment: isMultiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        crossAxisAlignment: isMultiline
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(

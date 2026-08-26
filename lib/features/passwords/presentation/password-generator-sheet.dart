@@ -1,6 +1,8 @@
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
+import 'package:authenticator/core/security/clipboard-security-service.dart';
 import 'package:authenticator/core/widgets/app_primary_button.dart';
+import 'package:authenticator/features/settings/settings-local-store.dart';
 import 'package:authenticator/services/password-generator-service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,11 +23,13 @@ class _PasswordGeneratorSheet extends StatefulWidget {
   const _PasswordGeneratorSheet();
 
   @override
-  State<_PasswordGeneratorSheet> createState() => _PasswordGeneratorSheetState();
+  State<_PasswordGeneratorSheet> createState() =>
+      _PasswordGeneratorSheetState();
 }
 
 class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
   final PasswordGeneratorService _generator = PasswordGeneratorService();
+  final SettingsLocalStore _settingsStore = SettingsLocalStore();
   PasswordGeneratorOptions _options = const PasswordGeneratorOptions();
   late String _password;
 
@@ -61,7 +65,10 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Text('Generate password', style: Theme.of(context).textTheme.headlineMedium),
+              Text(
+                'Generate password',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
               const SizedBox(height: AppSpacing.lg),
               Container(
                 width: double.infinity,
@@ -72,13 +79,16 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
                 ),
                 child: SelectableText(
                   _password,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    letterSpacing: 0.6,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(letterSpacing: 0.6),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text('Length: ${_options.length}', style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                'Length: ${_options.length}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               Slider(
                 value: _options.length.toDouble(),
                 min: 8,
@@ -92,37 +102,32 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
               _PasswordGeneratorSwitch(
                 label: 'Uppercase',
                 value: _options.useUppercase,
-                onChanged: (value) => _toggleOption(
-                  _options.copyWith(useUppercase: value),
-                ),
+                onChanged: (value) =>
+                    _toggleOption(_options.copyWith(useUppercase: value)),
               ),
               _PasswordGeneratorSwitch(
                 label: 'Lowercase',
                 value: _options.useLowercase,
-                onChanged: (value) => _toggleOption(
-                  _options.copyWith(useLowercase: value),
-                ),
+                onChanged: (value) =>
+                    _toggleOption(_options.copyWith(useLowercase: value)),
               ),
               _PasswordGeneratorSwitch(
                 label: 'Numbers',
                 value: _options.useNumbers,
-                onChanged: (value) => _toggleOption(
-                  _options.copyWith(useNumbers: value),
-                ),
+                onChanged: (value) =>
+                    _toggleOption(_options.copyWith(useNumbers: value)),
               ),
               _PasswordGeneratorSwitch(
                 label: 'Symbols',
                 value: _options.useSymbols,
-                onChanged: (value) => _toggleOption(
-                  _options.copyWith(useSymbols: value),
-                ),
+                onChanged: (value) =>
+                    _toggleOption(_options.copyWith(useSymbols: value)),
               ),
               _PasswordGeneratorSwitch(
                 label: 'Avoid ambiguous characters',
                 value: _options.avoidAmbiguous,
-                onChanged: (value) => _updateOptions(
-                  _options.copyWith(avoidAmbiguous: value),
-                ),
+                onChanged: (value) =>
+                    _updateOptions(_options.copyWith(avoidAmbiguous: value)),
               ),
               const SizedBox(height: AppSpacing.xl),
               Row(
@@ -184,7 +189,12 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
   }
 
   Future<void> _copyPassword() async {
-    await Clipboard.setData(ClipboardData(text: _password));
+    final timeout = await _settingsStore.getPasswordClipboardTimeout();
+    await ClipboardSecurityService.instance.copyText(
+      _password,
+      slot: ClipboardClearSlot.password,
+      clearAfter: timeout,
+    );
     await HapticFeedback.selectionClick();
     if (!mounted) return;
 

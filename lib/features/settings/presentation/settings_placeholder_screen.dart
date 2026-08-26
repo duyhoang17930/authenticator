@@ -7,7 +7,6 @@ import 'package:authenticator/core/security/secure-storage-service.dart';
 import 'package:authenticator/features/onboarding/data/onboarding-local-store.dart';
 import 'package:authenticator/features/settings/presentation/app-icon-selection-screen.dart';
 import 'package:authenticator/features/settings/settings-local-store.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
 
@@ -197,7 +196,7 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
   }
 
   bool get _showsAppIconSettings {
-    return !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    return false;
   }
 
   String get _themeModeLabel {
@@ -704,6 +703,8 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
                   hasPin: false,
                   biometricsEnabled: false,
                   autoLockTimeout: Duration(seconds: 30),
+                  otpClipboardTimeout: Duration(seconds: 30),
+                  passwordClipboardTimeout: Duration(seconds: 60),
                 );
 
             return SingleChildScrollView(
@@ -768,6 +769,37 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
                             subtitle: _autoLockLabel(data.autoLockTimeout),
                             onTap: () =>
                                 _showAutoLockSheet(data.autoLockTimeout),
+                          ),
+                          _SettingsRow(
+                            icon: Icons.copy_all_rounded,
+                            iconBackgroundColor: AppColors.turquoise,
+                            title: 'OTP clipboard timeout',
+                            subtitle: _clipboardTimeoutLabel(
+                              data.otpClipboardTimeout,
+                            ),
+                            onTap: () => _showClipboardTimeoutSheet(
+                              title: 'OTP clipboard timeout',
+                              description:
+                                  'Choose when authenticator codes and setup keys should be cleared after copying.',
+                              selected: data.otpClipboardTimeout,
+                              onSelected: _settingsStore.setOtpClipboardTimeout,
+                            ),
+                          ),
+                          _SettingsRow(
+                            icon: Icons.password_rounded,
+                            iconBackgroundColor: AppColors.bluePrimary,
+                            title: 'Password clipboard timeout',
+                            subtitle: _clipboardTimeoutLabel(
+                              data.passwordClipboardTimeout,
+                            ),
+                            onTap: () => _showClipboardTimeoutSheet(
+                              title: 'Password clipboard timeout',
+                              description:
+                                  'Choose when copied passwords and usernames should be cleared from the clipboard.',
+                              selected: data.passwordClipboardTimeout,
+                              onSelected:
+                                  _settingsStore.setPasswordClipboardTimeout,
+                            ),
                             showDivider: false,
                           ),
                         ],
@@ -787,10 +819,15 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
     final hasPin = await _pinVerifierService.hasPin();
     final biometricsEnabled = await _onboardingStore.isBiometricsEnabled();
     final autoLockTimeout = await _settingsStore.getAutoLockTimeout();
+    final otpClipboardTimeout = await _settingsStore.getOtpClipboardTimeout();
+    final passwordClipboardTimeout = await _settingsStore
+        .getPasswordClipboardTimeout();
     return _SecuritySnapshot(
       hasPin: hasPin,
       biometricsEnabled: biometricsEnabled,
       autoLockTimeout: autoLockTimeout,
+      otpClipboardTimeout: otpClipboardTimeout,
+      passwordClipboardTimeout: passwordClipboardTimeout,
     );
   }
 
@@ -862,6 +899,76 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
     });
   }
 
+  Future<void> _showClipboardTimeoutSheet({
+    required String title,
+    required String description,
+    required Duration selected,
+    required Future<void> Function(Duration value) onSelected,
+  }) async {
+    final options = _clipboardTimeoutOptions;
+    final duration = await showModalBottomSheet<Duration>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.separator,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(title, style: Theme.of(context).textTheme.headlineMedium),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  description,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                for (final option in options) ...[
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_clipboardTimeoutLabel(option)),
+                    trailing: option == selected
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: AppColors.bluePrimary,
+                          )
+                        : null,
+                    onTap: () => Navigator.of(context).pop(option),
+                  ),
+                  if (option != options.last)
+                    const Divider(height: 1, color: AppColors.separator),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (duration == null || !mounted) return;
+
+    await onSelected(duration);
+    if (!mounted) return;
+
+    setState(() {
+      _snapshotFuture = _loadSnapshot();
+    });
+  }
+
   String _autoLockLabel(Duration duration) {
     if (duration == Duration.zero) return 'Lock immediately when leaving';
     if (duration == const Duration(seconds: 30)) return 'Lock after 30 seconds';
@@ -870,11 +977,26 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
     return 'Lock after ${duration.inSeconds} seconds';
   }
 
+  String _clipboardTimeoutLabel(Duration duration) {
+    if (duration == Duration.zero) return 'Do not clear automatically';
+    if (duration == const Duration(seconds: 30)) {
+      return 'Clear after 30 seconds';
+    }
+    if (duration == const Duration(minutes: 1)) return 'Clear after 1 minute';
+    return 'Clear after ${duration.inSeconds} seconds';
+  }
+
   List<Duration> get _autoLockOptions => const [
     Duration.zero,
     Duration(seconds: 30),
     Duration(minutes: 1),
     Duration(minutes: 5),
+  ];
+
+  List<Duration> get _clipboardTimeoutOptions => const [
+    Duration.zero,
+    Duration(seconds: 30),
+    Duration(minutes: 1),
   ];
 
   void _showSoon(String message) {
@@ -889,11 +1011,15 @@ class _SecuritySnapshot {
     required this.hasPin,
     required this.biometricsEnabled,
     required this.autoLockTimeout,
+    required this.otpClipboardTimeout,
+    required this.passwordClipboardTimeout,
   });
 
   final bool hasPin;
   final bool biometricsEnabled;
   final Duration autoLockTimeout;
+  final Duration otpClipboardTimeout;
+  final Duration passwordClipboardTimeout;
 }
 
 class _GuideTopic {
