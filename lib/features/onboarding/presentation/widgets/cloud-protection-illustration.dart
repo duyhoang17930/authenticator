@@ -11,7 +11,7 @@ class CloudProtectionIllustration extends StatelessWidget {
       Icons.business_center_rounded,
       Icons.camera_alt_rounded,
       Icons.inventory_2_rounded,
-      Icons.discord_rounded,
+      Icons.forum_rounded,
       Icons.code_rounded,
       Icons.chat_bubble_rounded,
     ];

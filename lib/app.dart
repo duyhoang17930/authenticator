@@ -1,5 +1,5 @@
+import 'package:authenticator/bootstrap.dart';
 import 'package:authenticator/core/theme/app_theme.dart';
-import 'package:authenticator/features/onboarding/presentation/onboarding-flow-screen.dart';
 import 'package:flutter/material.dart';
 
 class AuthenticatorApp extends StatelessWidget {
@@ -11,7 +11,7 @@ class AuthenticatorApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Authenticator',
       theme: AppTheme.light(),
-      home: const OnboardingFlowScreen(),
+      home: const AppBootstrap(),
     );
   }
 }

@@ -12,7 +12,7 @@ class PinSetupScreen extends StatefulWidget {
   });
 
   final VoidCallback onSkip;
-  final VoidCallback onCompleted;
+  final ValueChanged<String> onCompleted;
 
   @override
   State<PinSetupScreen> createState() => _PinSetupScreenState();
@@ -125,7 +125,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     }
 
     if (_firstPin == _currentPin) {
-      widget.onCompleted();
+      widget.onCompleted(_currentPin);
       return;
     }
 

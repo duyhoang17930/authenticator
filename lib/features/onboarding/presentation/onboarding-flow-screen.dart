@@ -1,4 +1,3 @@
-import 'package:authenticator/features/home/presentation/home_shell.dart';
 import 'package:authenticator/features/onboarding/presentation/face-id-setup-screen.dart';
 import 'package:authenticator/features/onboarding/presentation/onboarding-intro-screen.dart';
 import 'package:authenticator/features/onboarding/presentation/pin-setup-screen.dart';
@@ -6,8 +5,13 @@ import 'package:authenticator/features/onboarding/presentation/widgets/cloud-pro
 import 'package:authenticator/features/onboarding/presentation/widgets/onboarding-demo-card-stack.dart';
 import 'package:flutter/material.dart';
 
+typedef OnboardingFinishedCallback =
+    Future<void> Function(String? pin, bool biometricsEnabled);
+
 class OnboardingFlowScreen extends StatefulWidget {
-  const OnboardingFlowScreen({super.key});
+  const OnboardingFlowScreen({required this.onFinished, super.key});
+
+  final OnboardingFinishedCallback onFinished;
 
   @override
   State<OnboardingFlowScreen> createState() => _OnboardingFlowScreenState();
@@ -15,6 +19,7 @@ class OnboardingFlowScreen extends StatefulWidget {
 
 class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   OnboardingStage _stage = OnboardingStage.welcome;
+  String? _createdPin;
 
   void _goTo(OnboardingStage stage) {
     setState(() => _stage = stage);
@@ -57,26 +62,17 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         OnboardingStage.pin => PinSetupScreen(
           key: const ValueKey(OnboardingStage.pin),
           onSkip: () => _goTo(OnboardingStage.biometric),
-          onCompleted: () => _goTo(OnboardingStage.biometric),
+          onCompleted: (pin) {
+            _createdPin = pin;
+            _goTo(OnboardingStage.biometric);
+          },
         ),
         OnboardingStage.biometric => FaceIdSetupScreen(
           key: const ValueKey(OnboardingStage.biometric),
-          onSkip: _finish,
-          onContinue: _finish,
+          onSkip: () => widget.onFinished(_createdPin, false),
+          onContinue: (enabled) => widget.onFinished(_createdPin, enabled),
         ),
       },
-    );
-  }
-
-  void _finish() {
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const HomeShell(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
-      ),
     );
   }
 }

@@ -12,7 +12,7 @@ class FaceIdSetupScreen extends StatefulWidget {
   });
 
   final VoidCallback onSkip;
-  final VoidCallback onContinue;
+  final ValueChanged<bool> onContinue;
 
   @override
   State<FaceIdSetupScreen> createState() => _FaceIdSetupScreenState();
@@ -83,7 +83,7 @@ class _FaceIdSetupScreenState extends State<FaceIdSetupScreen> {
                   AppPrimaryButton(
                     label: 'Continue',
                     trailingIcon: Icons.arrow_forward_rounded,
-                    onPressed: widget.onContinue,
+                    onPressed: () => widget.onContinue(_enabled),
                   ),
                 ],
               ),
