@@ -6,51 +6,90 @@ import 'package:authenticator/features/app-lock/presentation/app-lock-screen.dar
 import 'package:authenticator/features/home/presentation/home_shell.dart';
 import 'package:authenticator/features/onboarding/data/onboarding-local-store.dart';
 import 'package:authenticator/features/onboarding/presentation/onboarding-flow-screen.dart';
+import 'package:authenticator/features/settings/settings-local-store.dart';
 import 'package:flutter/material.dart';
 
 class AppBootstrap extends StatefulWidget {
-  const AppBootstrap({super.key});
+  const AppBootstrap({
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    super.key,
+  });
+
+  final ThemeMode themeMode;
+  final Future<void> Function(ThemeMode mode) onThemeModeChanged;
 
   @override
   State<AppBootstrap> createState() => _AppBootstrapState();
 }
 
-class _AppBootstrapState extends State<AppBootstrap> {
+class _AppBootstrapState extends State<AppBootstrap>
+    with WidgetsBindingObserver {
   final OnboardingLocalStore _onboardingStore = OnboardingLocalStore();
   final PinVerifierService _pinVerifierService = PinVerifierService(
     const FlutterSecureStorageService(),
   );
+  final SettingsLocalStore _settingsStore = SettingsLocalStore();
 
-  late Future<_BootstrapState> _bootstrapFuture;
+  _BootstrapState _bootstrapState = _BootstrapState.loading;
+  DateTime? _backgroundedAt;
 
   @override
   void initState() {
     super.initState();
-    _bootstrapFuture = _loadBootstrapState();
+    WidgetsBinding.instance.addObserver(this);
+    _initializeBootstrapState();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+        if (_bootstrapState == _BootstrapState.home) {
+          _backgroundedAt = DateTime.now();
+        }
+        return;
+      case AppLifecycleState.resumed:
+        _maybeLockAfterResume();
+        return;
+      case AppLifecycleState.detached:
+      case AppLifecycleState.inactive:
+        return;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<_BootstrapState>(
-      future: _bootstrapFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const _BootstrapLoadingScreen();
-        }
+    return switch (_bootstrapState) {
+      _BootstrapState.home => HomeShell(
+        themeMode: widget.themeMode,
+        onThemeModeChanged: widget.onThemeModeChanged,
+      ),
+      _BootstrapState.locked => AppLockScreen(
+        pinVerifierService: _pinVerifierService,
+        onUnlocked: _unlock,
+      ),
+      _BootstrapState.onboarding => OnboardingFlowScreen(
+        onFinished: _completeOnboarding,
+      ),
+      _BootstrapState.loading => const _BootstrapLoadingScreen(),
+    };
+  }
 
-        return switch (snapshot.data ?? _BootstrapState.loading) {
-          _BootstrapState.home => const HomeShell(),
-          _BootstrapState.locked => AppLockScreen(
-            pinVerifierService: _pinVerifierService,
-            onUnlocked: _unlock,
-          ),
-          _BootstrapState.onboarding => OnboardingFlowScreen(
-            onFinished: _completeOnboarding,
-          ),
-          _BootstrapState.loading => const _BootstrapLoadingScreen(),
-        };
-      },
-    );
+  Future<void> _initializeBootstrapState() async {
+    final state = await _loadBootstrapState();
+    if (!mounted) return;
+
+    setState(() {
+      _bootstrapState = state;
+    });
   }
 
   Future<void> _completeOnboarding(String? pin, bool biometricsEnabled) async {
@@ -63,11 +102,9 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
     if (!mounted) return;
     setState(() {
-      _bootstrapFuture = Future<_BootstrapState>.value(
-        pin != null && pin.isNotEmpty
-            ? _BootstrapState.locked
-            : _BootstrapState.home,
-      );
+      _bootstrapState = pin != null && pin.isNotEmpty
+          ? _BootstrapState.locked
+          : _BootstrapState.home;
     });
   }
 
@@ -86,9 +123,29 @@ class _AppBootstrapState extends State<AppBootstrap> {
     return _BootstrapState.home;
   }
 
+  Future<void> _maybeLockAfterResume() async {
+    if (_bootstrapState != _BootstrapState.home || _backgroundedAt == null) {
+      return;
+    }
+
+    final hasPin = await _pinVerifierService.hasPin();
+    final backgroundedAt = _backgroundedAt;
+    _backgroundedAt = null;
+    if (!hasPin || backgroundedAt == null) return;
+
+    final autoLockTimeout = await _settingsStore.getAutoLockTimeout();
+    final elapsed = DateTime.now().difference(backgroundedAt);
+    if (elapsed < autoLockTimeout || !mounted) return;
+
+    setState(() {
+      _bootstrapState = _BootstrapState.locked;
+    });
+  }
+
   void _unlock() {
     setState(() {
-      _bootstrapFuture = Future<_BootstrapState>.value(_BootstrapState.home);
+      _backgroundedAt = null;
+      _bootstrapState = _BootstrapState.home;
     });
   }
 }

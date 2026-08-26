@@ -220,13 +220,14 @@ class _ManualAuthenticatorEntryScreenState
     if (!_formKey.currentState!.validate()) return;
 
     final draft = AuthenticatorAccountDraft(
+      id: widget.initialDraft?.id,
       issuer: _issuerController.text.trim(),
       accountName: _accountController.text.trim(),
       secret: _base32Service.normalize(_secretController.text),
       algorithm: _algorithm,
       digits: _digits,
       period: _period,
-      iconKey: _issuerController.text.trim().toLowerCase(),
+      iconKey: normalizeAuthenticatorIconKey(_issuerController.text),
     );
 
     final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(

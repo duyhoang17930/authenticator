@@ -3,10 +3,17 @@ import 'dart:ui' as ui;
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 
+enum SecurityIllustrationVariant { authenticator, password }
+
 class SecurityIllustration extends StatelessWidget {
-  const SecurityIllustration({super.key, this.size = 300});
+  const SecurityIllustration({
+    super.key,
+    this.size = 300,
+    this.variant = SecurityIllustrationVariant.authenticator,
+  });
 
   final double size;
+  final SecurityIllustrationVariant variant;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +41,7 @@ class SecurityIllustration extends StatelessWidget {
           ),
           CustomPaint(
             size: Size.square(size * 0.42),
-            painter: _ShieldPainter(),
+            painter: _ShieldPainter(variant: variant),
           ),
         ],
       ),
@@ -59,6 +66,10 @@ class _Ring extends StatelessWidget {
 }
 
 class _ShieldPainter extends CustomPainter {
+  const _ShieldPainter({required this.variant});
+
+  final SecurityIllustrationVariant variant;
+
   @override
   void paint(Canvas canvas, Size size) {
     final shield = Path()
@@ -116,6 +127,17 @@ class _ShieldPainter extends CustomPainter {
       );
     canvas.drawPath(shield, fillPaint);
 
+    switch (variant) {
+      case SecurityIllustrationVariant.authenticator:
+        _drawAuthenticator(canvas, size);
+        return;
+      case SecurityIllustrationVariant.password:
+        _drawPassword(canvas, size);
+        return;
+    }
+  }
+
+  void _drawAuthenticator(Canvas canvas, Size size) {
     final keyStroke = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
@@ -163,6 +185,50 @@ class _ShieldPainter extends CustomPainter {
     }
   }
 
+  void _drawPassword(Canvas canvas, Size size) {
+    final whiteFill = Paint()..color = Colors.white;
+    final shacklePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = size.width * 0.06;
+
+    final shackle = Rect.fromCenter(
+      center: Offset(size.width * 0.5, size.height * 0.44),
+      width: size.width * 0.3,
+      height: size.height * 0.28,
+    );
+    canvas.drawArc(shackle, 3.14, 3.14, false, shacklePaint);
+
+    final body = RRect.fromLTRBR(
+      size.width * 0.28,
+      size.height * 0.46,
+      size.width * 0.72,
+      size.height * 0.74,
+      Radius.circular(size.width * 0.08),
+    );
+    canvas.drawRRect(body, whiteFill);
+
+    final keyholePaint = Paint()..color = const Color(0xFF2388F9);
+    canvas.drawCircle(
+      Offset(size.width * 0.5, size.height * 0.57),
+      size.width * 0.045,
+      keyholePaint,
+    );
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        size.width * 0.475,
+        size.height * 0.59,
+        size.width * 0.525,
+        size.height * 0.67,
+        Radius.circular(size.width * 0.025),
+      ),
+      keyholePaint,
+    );
+  }
+
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ShieldPainter oldDelegate) {
+    return oldDelegate.variant != variant;
+  }
 }

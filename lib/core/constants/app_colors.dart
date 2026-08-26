@@ -17,7 +17,9 @@ abstract final class AppColors {
   static const bluePale = Color(0xFFEAF4FD);
   static const blueGlow = Color(0xFFD9EBFC);
   static const green = Color(0xFF20D76E);
+  static const yellow = Color(0xFFFFC94D);
   static const orange = Color(0xFFFF913A);
+  static const turquoise = Color(0xFF28C7C2);
   static const red = Color(0xFFFF3B30);
   static const inactive = Color(0xFFA7A7A7);
 }

@@ -5,8 +5,9 @@ abstract final class AppTheme {
   static ThemeData light() {
     final base = ThemeData.light(useMaterial3: false);
 
-    return base.copyWith(
-      colorScheme: const ColorScheme.light(
+    return _buildTheme(
+      base,
+      const ColorScheme.light(
         primary: AppColors.blackButton,
         onPrimary: AppColors.white,
         secondary: AppColors.bluePrimary,
@@ -18,9 +19,63 @@ abstract final class AppTheme {
       ),
       scaffoldBackgroundColor: AppColors.background,
       canvasColor: AppColors.background,
+      displayColor: AppColors.textPrimary,
+      headlineColor: AppColors.textPrimary,
+      titleColor: AppColors.textPrimary,
+      bodyColor: AppColors.textPrimary,
+      secondaryBodyColor: AppColors.textSecondary,
+      labelColor: AppColors.white,
+      dividerColor: AppColors.separator,
+    );
+  }
+
+  static ThemeData dark() {
+    final base = ThemeData.dark(useMaterial3: false);
+
+    return _buildTheme(
+      base,
+      const ColorScheme.dark(
+        primary: AppColors.white,
+        onPrimary: AppColors.blackButton,
+        secondary: AppColors.blueSoft,
+        onSecondary: AppColors.blackButton,
+        surface: Color(0xFF1B1B1D),
+        onSurface: AppColors.white,
+        error: AppColors.red,
+        onError: AppColors.white,
+      ),
+      scaffoldBackgroundColor: const Color(0xFF101113),
+      canvasColor: const Color(0xFF101113),
+      displayColor: AppColors.white,
+      headlineColor: AppColors.white,
+      titleColor: AppColors.white,
+      bodyColor: const Color(0xFFF1F1F1),
+      secondaryBodyColor: const Color(0xFFC5C5C7),
+      labelColor: AppColors.blackButton,
+      dividerColor: const Color(0xFF2C2C2E),
+    );
+  }
+
+  static ThemeData _buildTheme(
+    ThemeData base,
+    ColorScheme colorScheme, {
+    required Color scaffoldBackgroundColor,
+    required Color canvasColor,
+    required Color displayColor,
+    required Color headlineColor,
+    required Color titleColor,
+    required Color bodyColor,
+    required Color secondaryBodyColor,
+    required Color labelColor,
+    required Color dividerColor,
+  }) {
+    return base.copyWith(
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: scaffoldBackgroundColor,
+      canvasColor: canvasColor,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
-      dividerColor: AppColors.separator,
+      dividerColor: dividerColor,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -31,42 +86,42 @@ abstract final class AppTheme {
           TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
         },
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: Colors.transparent,
-        modalBackgroundColor: Colors.transparent,
+        modalBackgroundColor: colorScheme.surface,
       ),
       textTheme: base.textTheme.copyWith(
-        displayLarge: const TextStyle(
+        displayLarge: TextStyle(
           fontSize: 36,
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          color: displayColor,
           height: 1.1,
         ),
-        headlineMedium: const TextStyle(
+        headlineMedium: TextStyle(
           fontSize: 28,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: headlineColor,
           height: 1.15,
         ),
-        titleLarge: const TextStyle(
+        titleLarge: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: titleColor,
         ),
-        bodyLarge: const TextStyle(
+        bodyLarge: TextStyle(
           fontSize: 16,
-          color: AppColors.textPrimary,
+          color: bodyColor,
           height: 1.45,
         ),
-        bodyMedium: const TextStyle(
+        bodyMedium: TextStyle(
           fontSize: 15,
-          color: AppColors.textSecondary,
+          color: secondaryBodyColor,
           height: 1.45,
         ),
-        labelLarge: const TextStyle(
+        labelLarge: TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w600,
-          color: AppColors.white,
+          color: labelColor,
         ),
       ),
     );

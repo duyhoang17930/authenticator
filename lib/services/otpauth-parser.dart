@@ -52,7 +52,7 @@ class OtpAuthParser {
       algorithm: TotpAlgorithm.fromString(algorithmValue),
       digits: digits,
       period: period,
-      iconKey: issuer.toLowerCase(),
+      iconKey: normalizeAuthenticatorIconKey(issuer),
     );
   }
 

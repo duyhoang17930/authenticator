@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:authenticator/core/constants/app_colors.dart';
+import 'package:authenticator/core/security/pin-verifier-service.dart';
+import 'package:authenticator/core/security/secure-storage-service.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/totp-second-ticker.dart';
+import 'package:authenticator/features/authenticator/presentation/widgets/copy-setup-key-access-dialog.dart';
 import 'package:authenticator/services/totp-service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-enum _AccountMenuAction { edit, delete }
+enum _AccountMenuAction { copyCode, copySetupKey, edit, delete }
 
 class AuthenticatorAccountCard extends StatefulWidget {
   const AuthenticatorAccountCard({
@@ -15,6 +18,7 @@ class AuthenticatorAccountCard extends StatefulWidget {
     required this.ticker,
     this.onEdit,
     this.onDelete,
+    this.reorderHandle,
     super.key,
   });
 
@@ -22,6 +26,7 @@ class AuthenticatorAccountCard extends StatefulWidget {
   final TotpSecondTicker ticker;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final Widget? reorderHandle;
 
   @override
   State<AuthenticatorAccountCard> createState() =>
@@ -30,11 +35,12 @@ class AuthenticatorAccountCard extends StatefulWidget {
 
 class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
   final TotpService _totpService = TotpService();
+  final PinVerifierService _pinVerifierService = PinVerifierService(
+    const FlutterSecureStorageService(),
+  );
   String _code = '••• •••';
   int _remainingSeconds = 30;
   bool _isRefreshing = false;
-
-  bool get _showsMenu => widget.onEdit != null || widget.onDelete != null;
 
   @override
   void initState() {
@@ -82,7 +88,10 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _ProviderAvatar(label: widget.account.issuer),
+              _ProviderAvatar(
+                label: widget.account.issuer,
+                iconKey: widget.account.iconKey,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -100,28 +109,44 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
                   ],
                 ),
               ),
-              if (_showsMenu)
-                PopupMenuButton<_AccountMenuAction>(
-                  onSelected: _handleMenuAction,
-                  itemBuilder: (context) {
-                    return [
-                      if (widget.onEdit != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.reorderHandle != null) ...[
+                    widget.reorderHandle!,
+                    const SizedBox(width: 4),
+                  ],
+                  PopupMenuButton<_AccountMenuAction>(
+                    onSelected: _handleMenuAction,
+                    itemBuilder: (context) {
+                      return [
                         const PopupMenuItem(
-                          value: _AccountMenuAction.edit,
-                          child: Text('Edit'),
+                          value: _AccountMenuAction.copyCode,
+                          child: Text('Copy code'),
                         ),
-                      if (widget.onDelete != null)
                         const PopupMenuItem(
-                          value: _AccountMenuAction.delete,
-                          child: Text('Delete'),
+                          value: _AccountMenuAction.copySetupKey,
+                          child: Text('Copy setup key'),
                         ),
-                    ];
-                  },
-                  icon: const Icon(
-                    Icons.more_vert_rounded,
-                    color: AppColors.textSecondary,
+                        if (widget.onEdit != null)
+                          const PopupMenuItem(
+                            value: _AccountMenuAction.edit,
+                            child: Text('Edit'),
+                          ),
+                        if (widget.onDelete != null)
+                          const PopupMenuItem(
+                            value: _AccountMenuAction.delete,
+                            child: Text('Delete'),
+                          ),
+                      ];
+                    },
+                    icon: const Icon(
+                      Icons.more_vert_rounded,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -154,6 +179,12 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
 
   void _handleMenuAction(_AccountMenuAction action) {
     switch (action) {
+      case _AccountMenuAction.copyCode:
+        unawaited(_copyCode());
+        return;
+      case _AccountMenuAction.copySetupKey:
+        unawaited(_copySetupKey());
+        return;
       case _AccountMenuAction.edit:
         widget.onEdit?.call();
         return;
@@ -189,11 +220,30 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
 
   Future<void> _copyCode() async {
     await Clipboard.setData(ClipboardData(text: _code.replaceAll(' ', '')));
+    await HapticFeedback.selectionClick();
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Code copied.')),
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Code copied.')));
+  }
+
+  Future<void> _copySetupKey() async {
+    final isAllowed = await showCopySetupKeyAccessDialog(
+      context,
+      _pinVerifierService,
     );
+    if (!mounted || !isAllowed) return;
+
+    await Clipboard.setData(
+      ClipboardData(text: widget.account.normalizedSecret),
+    );
+    await HapticFeedback.selectionClick();
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Setup key copied.')));
   }
 }
 
@@ -225,27 +275,56 @@ class _CountdownBadge extends StatelessWidget {
 }
 
 class _ProviderAvatar extends StatelessWidget {
-  const _ProviderAvatar({required this.label});
+  const _ProviderAvatar({required this.label, this.iconKey});
 
   final String label;
+  final String? iconKey;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedKey = iconKey ?? '';
+
     return Container(
       width: 42,
       height: 42,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: AppColors.bluePrimary,
+      decoration: BoxDecoration(
+        color: _backgroundColor(resolvedKey),
         shape: BoxShape.circle,
       ),
       child: Text(
-        label.isEmpty ? '?' : label.characters.first.toUpperCase(),
+        _monogram(resolvedKey),
         style: const TextStyle(
           color: AppColors.white,
           fontWeight: FontWeight.w700,
+          fontSize: 12,
         ),
       ),
     );
+  }
+
+  Color _backgroundColor(String resolvedKey) {
+    switch (resolvedKey) {
+      case 'microsoft':
+        return AppColors.green;
+      case 'github':
+        return AppColors.blackButton;
+      case 'google':
+      default:
+        return AppColors.bluePrimary;
+    }
+  }
+
+  String _monogram(String resolvedKey) {
+    switch (resolvedKey) {
+      case 'google':
+        return 'G';
+      case 'microsoft':
+        return 'MS';
+      case 'github':
+        return 'GH';
+      default:
+        return label.isEmpty ? '?' : label.characters.first.toUpperCase();
+    }
   }
 }

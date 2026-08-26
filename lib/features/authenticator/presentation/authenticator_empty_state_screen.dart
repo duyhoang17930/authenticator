@@ -18,6 +18,7 @@ class AuthenticatorEmptyStateScreen extends StatefulWidget {
     required this.onAccountAdded,
     required this.onAccountUpdated,
     required this.onAccountDeleted,
+    required this.onAccountsReordered,
     super.key,
   });
 
@@ -29,6 +30,7 @@ class AuthenticatorEmptyStateScreen extends StatefulWidget {
     AuthenticatorAccountDraft updated,
   ) onAccountUpdated;
   final ValueChanged<AuthenticatorAccountDraft> onAccountDeleted;
+  final ValueChanged<List<AuthenticatorAccountDraft>> onAccountsReordered;
 
   @override
   State<AuthenticatorEmptyStateScreen> createState() =>
@@ -50,6 +52,8 @@ class _AuthenticatorEmptyStateScreenState
     final filteredAccounts = widget.accounts.where(_matchesSearch).toList();
     final showSearch =
         widget.accounts.length > 3 || _searchController.text.isNotEmpty;
+    final canReorder =
+        _searchController.text.trim().isEmpty && widget.accounts.length > 1;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -94,6 +98,34 @@ class _AuthenticatorEmptyStateScreenState
                 const SizedBox(height: AppSpacing.xl),
                 if (filteredAccounts.isEmpty)
                   _NoSearchResults(onClear: _clearSearch)
+                else if (canReorder)
+                  ReorderableListView.builder(
+                    shrinkWrap: true,
+                    buildDefaultDragHandles: false,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: filteredAccounts.length,
+                    onReorder: _reorderAccounts,
+                    itemBuilder: (context, index) {
+                      final account = filteredAccounts[index];
+                      return AuthenticatorAccountCard(
+                        key: ValueKey(account.id ?? account.normalizedSecret),
+                        account: account,
+                        ticker: widget.ticker,
+                        onEdit: () => _openManualSetup(initialDraft: account),
+                        onDelete: () => _confirmDelete(account),
+                        reorderHandle: ReorderableDragStartListener(
+                          index: index,
+                          child: const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Icon(
+                              Icons.drag_handle_rounded,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  )
                 else
                   for (final account in filteredAccounts)
                     AuthenticatorAccountCard(
@@ -175,6 +207,17 @@ class _AuthenticatorEmptyStateScreenState
     if (confirmed == true) {
       widget.onAccountDeleted(account);
     }
+  }
+
+  void _reorderAccounts(int oldIndex, int newIndex) {
+    final reordered = List<AuthenticatorAccountDraft>.from(widget.accounts);
+    if (newIndex > oldIndex) {
+      newIndex -= 1;
+    }
+
+    final movedAccount = reordered.removeAt(oldIndex);
+    reordered.insert(newIndex, movedAccount);
+    widget.onAccountsReordered(reordered);
   }
 
   void _clearSearch() {
