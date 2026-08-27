@@ -6,7 +6,6 @@ import 'package:authenticator/core/security/pin-verifier-service.dart';
 import 'package:authenticator/core/security/secure-storage-service.dart';
 import 'package:authenticator/features/onboarding/data/onboarding-local-store.dart';
 import 'package:authenticator/features/settings/presentation/app-icon-selection-screen.dart';
-import 'package:authenticator/features/settings/presentation/apple-watch-settings-screen.dart';
 import 'package:authenticator/features/settings/presentation/backup-restore-screen.dart';
 import 'package:authenticator/features/settings/presentation/change-pin-screen.dart';
 import 'package:authenticator/features/settings/presentation/settings-document-screen.dart';
@@ -37,15 +36,11 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final SettingsLocalStore _settingsStore = SettingsLocalStore();
   final InAppReview _inAppReview = InAppReview.instance;
-
-  bool _isAppleWatchEnabled = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadPreferences());
   }
 
   @override
@@ -109,28 +104,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              const _SettingsSectionLabel('Utilities'),
-              const SizedBox(height: AppSpacing.md),
-              _SettingsGroup(
-                children: [
-                  _SettingsRow(
-                    icon: Icons.watch_outlined,
-                    iconBackgroundColor: AppColors.turquoise,
-                    title: 'Apple Watch',
-                    subtitle: _isAppleWatchEnabled
-                        ? 'Companion prep enabled for future restores.'
-                        : 'Companion prep disabled.',
-                    onTap: _openAppleWatchSettings,
-                    trailing: Switch.adaptive(
-                      value: _isAppleWatchEnabled,
-                      onChanged: _toggleAppleWatch,
-                      activeThumbColor: AppColors.bluePrimary,
-                    ),
-                    showDivider: false,
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xl),
               const _SettingsSectionLabel('App security'),
               const SizedBox(height: AppSpacing.md),
               _SettingsGroup(
@@ -186,15 +159,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<void> _loadPreferences() async {
-    final appleWatchEnabled = await _settingsStore.isAppleWatchEnabled();
-    if (!mounted) return;
-
-    setState(() {
-      _isAppleWatchEnabled = appleWatchEnabled;
-    });
-  }
-
   bool get _showsAppIconSettings => defaultTargetPlatform == TargetPlatform.iOS;
 
   String get _themeModeLabel {
@@ -225,17 +189,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           passwordEntryCount: widget.passwordEntryCount,
           onThemeModeRestored: widget.onThemeModeChanged,
           onVaultRestored: widget.onVaultRestored,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openAppleWatchSettings() {
-    return Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AppleWatchSettingsScreen(
-          isEnabled: _isAppleWatchEnabled,
-          onChanged: _toggleAppleWatch,
         ),
       ),
     );
@@ -319,56 +272,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _showThemeModeSheet() async {
     final mode = await showModalBottomSheet<ThemeMode>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.separator,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
+        return _SettingsBottomSheet(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Appearance',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Choose how this preference should be remembered.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              for (final option in ThemeMode.values) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_labelForThemeMode(option)),
+                  trailing: option == widget.themeMode
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: AppColors.bluePrimary,
+                        )
+                      : null,
+                  onTap: () => Navigator.of(context).pop(option),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Appearance',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Choose how this preference should be remembered.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                for (final option in ThemeMode.values) ...[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_labelForThemeMode(option)),
-                    trailing: option == widget.themeMode
-                        ? const Icon(
-                            Icons.check_rounded,
-                            color: AppColors.bluePrimary,
-                          )
-                        : null,
-                    onTap: () => Navigator.of(context).pop(option),
-                  ),
-                  if (option != ThemeMode.values.last)
-                    const Divider(height: 1, color: AppColors.separator),
-                ],
+                if (option != ThemeMode.values.last)
+                  const Divider(height: 1, color: AppColors.separator),
               ],
-            ),
+            ],
           ),
         );
       },
@@ -380,14 +320,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _toggleThemeMode(bool value) {
     return widget.onThemeModeChanged(value ? ThemeMode.light : ThemeMode.dark);
-  }
-
-  Future<void> _toggleAppleWatch([bool? value]) async {
-    final nextValue = value ?? !_isAppleWatchEnabled;
-    setState(() {
-      _isAppleWatchEnabled = nextValue;
-    });
-    await _settingsStore.setAppleWatchEnabled(nextValue);
   }
 
   Future<void> _requestReview() async {
@@ -786,6 +718,11 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
                             iconBackgroundColor: AppColors.yellow,
                             title: 'PIN',
                             subtitle: data.hasPin ? 'Enabled' : 'Not enabled',
+                            trailing: Switch.adaptive(
+                              value: data.hasPin,
+                              onChanged: (value) => _togglePin(value, data),
+                              activeThumbColor: AppColors.bluePrimary,
+                            ),
                           ),
                           _SettingsRow(
                             icon: Icons.face_retouching_natural_rounded,
@@ -793,7 +730,14 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
                             title: 'Face ID / Biometrics',
                             subtitle: data.biometricsEnabled
                                 ? 'Enabled'
-                                : 'Not enabled',
+                                : (data.hasPin
+                                      ? 'Not enabled'
+                                      : 'Create a PIN first'),
+                            trailing: Switch.adaptive(
+                              value: data.biometricsEnabled,
+                              onChanged: data.hasPin ? _toggleBiometrics : null,
+                              activeThumbColor: AppColors.bluePrimary,
+                            ),
                             showDivider: false,
                           ),
                         ],
@@ -902,60 +846,110 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
       );
   }
 
+  Future<void> _togglePin(bool value, _SecuritySnapshot data) async {
+    if (value == data.hasPin) return;
+
+    if (value) {
+      await _openChangePin(false);
+      return;
+    }
+
+    final shouldDisable = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Turn off app PIN?'),
+          content: const Text(
+            'This removes the current app PIN and also turns off biometric unlock.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Turn off'),
+            ),
+          ],
+        );
+      },
+    );
+    if (shouldDisable != true) return;
+
+    await _pinVerifierService.clearPin();
+    await _onboardingStore.setBiometricsEnabled(false);
+    if (!mounted) return;
+
+    await _refreshSecuritySnapshot();
+    _showMessage('App PIN disabled.');
+  }
+
+  Future<void> _toggleBiometrics(bool value) async {
+    await _onboardingStore.setBiometricsEnabled(value);
+    if (!mounted) return;
+
+    await _refreshSecuritySnapshot();
+    _showMessage(
+      value
+          ? 'Biometric preference enabled.'
+          : 'Biometric preference disabled.',
+    );
+  }
+
+  Future<void> _refreshSecuritySnapshot() async {
+    setState(() {
+      _snapshotFuture = _loadSnapshot();
+    });
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _showAutoLockSheet(Duration selected) async {
     final options = _autoLockOptions;
     final duration = await showModalBottomSheet<Duration>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.separator,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
+        return _SettingsBottomSheet(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Auto-lock timeout',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Choose when the app should require your PIN again after backgrounding.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              for (final option in options) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_autoLockLabel(option)),
+                  trailing: option == selected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: AppColors.bluePrimary,
+                        )
+                      : null,
+                  onTap: () => Navigator.of(context).pop(option),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Auto-lock timeout',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Choose when the app should require your PIN again after backgrounding.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                for (final option in options) ...[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_autoLockLabel(option)),
-                    trailing: option == selected
-                        ? const Icon(
-                            Icons.check_rounded,
-                            color: AppColors.bluePrimary,
-                          )
-                        : null,
-                    onTap: () => Navigator.of(context).pop(option),
-                  ),
-                  if (option != options.last)
-                    const Divider(height: 1, color: AppColors.separator),
-                ],
+                if (option != options.last)
+                  const Divider(height: 1, color: AppColors.separator),
               ],
-            ),
+            ],
           ),
         );
       },
@@ -979,53 +973,37 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
     final options = _clipboardTimeoutOptions;
     final duration = await showModalBottomSheet<Duration>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.separator,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
+        return _SettingsBottomSheet(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: AppSpacing.sm),
+              Text(description, style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: AppSpacing.xl),
+              for (final option in options) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_clipboardTimeoutLabel(option)),
+                  trailing: option == selected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: AppColors.bluePrimary,
+                        )
+                      : null,
+                  onTap: () => Navigator.of(context).pop(option),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(title, style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  description,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                for (final option in options) ...[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_clipboardTimeoutLabel(option)),
-                    trailing: option == selected
-                        ? const Icon(
-                            Icons.check_rounded,
-                            color: AppColors.bluePrimary,
-                          )
-                        : null,
-                    onTap: () => Navigator.of(context).pop(option),
-                  ),
-                  if (option != options.last)
-                    const Divider(height: 1, color: AppColors.separator),
-                ],
+                if (option != options.last)
+                  const Divider(height: 1, color: AppColors.separator),
               ],
-            ),
+            ],
           ),
         );
       },
@@ -1085,4 +1063,42 @@ class _SecuritySnapshot {
   final Duration autoLockTimeout;
   final Duration otpClipboardTimeout;
   final Duration passwordClipboardTimeout;
+}
+
+class _SettingsBottomSheet extends StatelessWidget {
+  const _SettingsBottomSheet({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.separator,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              child,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
