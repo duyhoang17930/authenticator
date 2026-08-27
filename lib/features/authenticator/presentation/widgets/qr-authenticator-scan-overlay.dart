@@ -8,12 +8,18 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
   const QrAuthenticatorScanOverlay({
     required this.controller,
     required this.scanWindow,
+    required this.onPickPhoto,
+    required this.onPickFile,
     super.key,
+    this.isImporting = false,
     this.message,
   });
 
   final MobileScannerController controller;
   final Rect scanWindow;
+  final Future<void> Function() onPickPhoto;
+  final Future<void> Function() onPickFile;
+  final bool isImporting;
   final String? message;
 
   @override
@@ -48,12 +54,88 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
               const _OverlayNotice(
                 icon: Icons.qr_code_2_rounded,
                 accentColor: AppColors.bluePrimary,
-                text: 'Scan an otpauth QR code to review and save the account.',
+                text:
+                    'Scan an otpauth QR code or import one from a photo or file.',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: _OverlayActionButton(
+                      icon: Icons.photo_library_outlined,
+                      label: 'Photo',
+                      isBusy: isImporting,
+                      onPressed: isImporting ? null : onPickPhoto,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: _OverlayActionButton(
+                      icon: Icons.attach_file_rounded,
+                      label: 'File',
+                      isBusy: isImporting,
+                      onPressed: isImporting ? null : onPickFile,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _OverlayActionButton extends StatelessWidget {
+  const _OverlayActionButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.isBusy = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final Future<void> Function()? onPressed;
+  final bool isBusy;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onPressed == null
+          ? null
+          : () async {
+              await onPressed!();
+            },
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.white,
+        side: BorderSide(color: AppColors.white.withValues(alpha: 0.4)),
+        backgroundColor: const Color(0x33111111),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (isBusy) ...[
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
+              ),
+            ),
+          ] else ...[
+            Icon(icon, size: 18),
+          ],
+          const SizedBox(width: AppSpacing.sm),
+          Text(label),
+        ],
+      ),
     );
   }
 }
