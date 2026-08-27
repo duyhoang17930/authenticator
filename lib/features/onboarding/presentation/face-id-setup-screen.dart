@@ -24,7 +24,7 @@ class _FaceIdSetupScreenState extends State<FaceIdSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -56,7 +56,7 @@ class _FaceIdSetupScreenState extends State<FaceIdSetupScreen> {
                   const SizedBox(height: AppSpacing.xl),
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: context.appThemeColors.surface,
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: const [
                         BoxShadow(

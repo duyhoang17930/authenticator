@@ -1,4 +1,3 @@
-import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/core/widgets/app_primary_button.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
@@ -59,9 +58,9 @@ class _ManualAuthenticatorEntryScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         title: Text(
           widget.isEditing
@@ -121,7 +120,8 @@ class _ManualAuthenticatorEntryScreenState
                             ? Icons.expand_less_rounded
                             : Icons.expand_more_rounded,
                       ),
-                      onTap: () => setState(() => _showAdvanced = !_showAdvanced),
+                      onTap: () =>
+                          setState(() => _showAdvanced = !_showAdvanced),
                     ),
                     if (_showAdvanced) ...[
                       _buildDropdownCard<TotpAlgorithm>(
@@ -129,7 +129,8 @@ class _ManualAuthenticatorEntryScreenState
                         value: _algorithm,
                         items: TotpAlgorithm.values,
                         labelBuilder: (value) => value.label,
-                        onChanged: (value) => setState(() => _algorithm = value),
+                        onChanged: (value) =>
+                            setState(() => _algorithm = value),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       _buildDropdownCard<int>(
@@ -230,14 +231,15 @@ class _ManualAuthenticatorEntryScreenState
       iconKey: normalizeAuthenticatorIconKey(_issuerController.text),
     );
 
-    final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
-      MaterialPageRoute(
-        builder: (_) => AuthenticatorAccountPreviewScreen(
-          draft: draft,
-          saveLabel: widget.isEditing ? 'Save changes' : 'Save account',
-        ),
-      ),
-    );
+    final savedDraft = await Navigator.of(context)
+        .push<AuthenticatorAccountDraft>(
+          MaterialPageRoute(
+            builder: (_) => AuthenticatorAccountPreviewScreen(
+              draft: draft,
+              saveLabel: widget.isEditing ? 'Save changes' : 'Save account',
+            ),
+          ),
+        );
     if (savedDraft != null && mounted) {
       Navigator.of(context).pop(savedDraft);
     }

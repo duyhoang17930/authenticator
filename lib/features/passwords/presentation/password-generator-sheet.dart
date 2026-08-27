@@ -11,7 +11,7 @@ Future<String?> showPasswordGeneratorSheet(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.appThemeColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
@@ -41,6 +41,8 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -59,7 +61,7 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.separator,
+                    color: themeColors.separator,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -74,7 +76,7 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: themeColors.background,
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: SelectableText(

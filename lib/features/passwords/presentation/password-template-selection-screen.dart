@@ -43,9 +43,9 @@ class _PasswordTemplateSelectionScreenState
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -69,7 +69,7 @@ class _PasswordTemplateSelectionScreenState
                       hintText: 'Search',
                       prefixIcon: const Icon(Icons.search_rounded),
                       filled: true,
-                      fillColor: AppColors.surface,
+                      fillColor: context.appThemeColors.surface,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -137,7 +137,7 @@ class _AddPasswordTemplateCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.appThemeColors.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: AppColors.bluePrimary.withValues(alpha: 0.35),
@@ -164,20 +164,22 @@ class _PasswordTemplateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return InkWell(
       borderRadius: BorderRadius.circular(24),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: themeColors.surface,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
           children: [
             CircleAvatar(
-              backgroundColor: AppColors.surfaceSoft,
-              foregroundColor: AppColors.textPrimary,
+              backgroundColor: themeColors.surfaceSoft,
+              foregroundColor: themeColors.textPrimary,
               child: Text(template.title.characters.first),
             ),
             const SizedBox(width: 14),
@@ -185,13 +187,19 @@ class _PasswordTemplateCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(template.title, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    template.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 4),
-                  Text(template.url, style: Theme.of(context).textTheme.bodyMedium),
+                  Text(
+                    template.url,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+            Icon(Icons.chevron_right_rounded, color: themeColors.textSecondary),
           ],
         ),
       ),

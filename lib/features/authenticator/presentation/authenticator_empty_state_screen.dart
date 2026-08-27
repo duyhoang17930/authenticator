@@ -28,7 +28,8 @@ class AuthenticatorEmptyStateScreen extends StatefulWidget {
   final void Function(
     AuthenticatorAccountDraft current,
     AuthenticatorAccountDraft updated,
-  ) onAccountUpdated;
+  )
+  onAccountUpdated;
   final ValueChanged<AuthenticatorAccountDraft> onAccountDeleted;
   final ValueChanged<List<AuthenticatorAccountDraft>> onAccountsReordered;
 
@@ -75,7 +76,9 @@ class _AuthenticatorEmptyStateScreenState
                 ],
               ),
               if (widget.accounts.isEmpty)
-                AuthenticatorEmptyPlaceholder(onAddAccount: _showAddAccountSheet)
+                AuthenticatorEmptyPlaceholder(
+                  onAddAccount: _showAddAccountSheet,
+                )
               else ...[
                 const SizedBox(height: AppSpacing.md),
                 Text(
@@ -115,11 +118,11 @@ class _AuthenticatorEmptyStateScreenState
                         onDelete: () => _confirmDelete(account),
                         reorderHandle: ReorderableDragStartListener(
                           index: index,
-                          child: const Padding(
-                            padding: EdgeInsets.all(8),
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
                             child: Icon(
                               Icons.drag_handle_rounded,
-                              color: AppColors.textSecondary,
+                              color: context.appThemeColors.textSecondary,
                             ),
                           ),
                         ),
@@ -159,20 +162,25 @@ class _AuthenticatorEmptyStateScreenState
   }
 
   Future<void> _openQrScanner() async {
-    final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
-      MaterialPageRoute(builder: (_) => const QrAuthenticatorScanScreen()),
-    );
+    final savedDraft = await Navigator.of(context)
+        .push<AuthenticatorAccountDraft>(
+          MaterialPageRoute(builder: (_) => const QrAuthenticatorScanScreen()),
+        );
     if (!mounted || savedDraft == null) return;
 
     widget.onAccountAdded(savedDraft);
   }
 
-  Future<void> _openManualSetup({AuthenticatorAccountDraft? initialDraft}) async {
-    final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
-      MaterialPageRoute(
-        builder: (_) => ManualAuthenticatorEntryScreen(initialDraft: initialDraft),
-      ),
-    );
+  Future<void> _openManualSetup({
+    AuthenticatorAccountDraft? initialDraft,
+  }) async {
+    final savedDraft = await Navigator.of(context)
+        .push<AuthenticatorAccountDraft>(
+          MaterialPageRoute(
+            builder: (_) =>
+                ManualAuthenticatorEntryScreen(initialDraft: initialDraft),
+          ),
+        );
     if (!mounted || savedDraft == null) return;
 
     if (initialDraft == null) {
@@ -237,13 +245,13 @@ class _CloudSyncIndicator extends StatelessWidget {
         Container(
           width: 42,
           height: 42,
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
+          decoration: BoxDecoration(
+            color: context.appThemeColors.surface,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.cloud_upload_outlined,
-            color: AppColors.textSecondary,
+            color: context.appThemeColors.textSecondary,
             size: 22,
           ),
         ),
@@ -274,13 +282,16 @@ class _NoSearchResults extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('No matching accounts.', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'No matching accounts.',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Try a different issuer or account name.',

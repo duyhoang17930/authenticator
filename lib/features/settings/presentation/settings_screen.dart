@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/core/security/pin-verifier-service.dart';
@@ -37,11 +35,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final InAppReview _inAppReview = InAppReview.instance;
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -273,7 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final mode = await showModalBottomSheet<ThemeMode>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.appThemeColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -306,7 +299,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () => Navigator.of(context).pop(option),
                 ),
                 if (option != ThemeMode.values.last)
-                  const Divider(height: 1, color: AppColors.separator),
+                  Divider(height: 1, color: context.appThemeColors.separator),
               ],
             ],
           ),
@@ -373,7 +366,7 @@ class _VaultOverviewCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColors.blackButton,
+          color: Theme.of(context).colorScheme.primary,
           borderRadius: BorderRadius.circular(28),
         ),
         child: Column(
@@ -382,16 +375,18 @@ class _VaultOverviewCard extends StatelessWidget {
             Text(
               'Vault overview',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.white,
+                color: Theme.of(context).colorScheme.onPrimary,
                 fontSize: 24,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Keep $accountCount accounts and $passwordEntryCount password entries protected with encrypted backups.',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(
+                  context,
+                ).colorScheme.onPrimary.withValues(alpha: 0.72),
+              ),
             ),
           ],
         ),
@@ -420,7 +415,7 @@ class _SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(children: children),
@@ -487,18 +482,21 @@ class _SettingsRow extends StatelessWidget {
                   if (trailing != null)
                     trailing!
                   else
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
-                      color: AppColors.textMuted,
+                      color: context.appThemeColors.textMuted,
                       size: 22,
                     ),
                 ],
               ),
             ),
             if (showDivider)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 70),
-                child: Divider(height: 1, color: AppColors.separator),
+                child: Divider(
+                  height: 1,
+                  color: context.appThemeColors.separator,
+                ),
               ),
           ],
         ),
@@ -560,9 +558,9 @@ class _HowToUseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: true,
         title: const Text('How to use'),
@@ -610,7 +608,7 @@ class _GuideTopicCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Theme(
@@ -618,8 +616,8 @@ class _GuideTopicCard extends StatelessWidget {
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          iconColor: AppColors.textSecondary,
-          collapsedIconColor: AppColors.textSecondary,
+          iconColor: context.appThemeColors.textSecondary,
+          collapsedIconColor: context.appThemeColors.textSecondary,
           title: Text(
             topic.title,
             style: Theme.of(
@@ -668,9 +666,9 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: true,
         title: const Text('App security'),
@@ -914,7 +912,7 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
     final duration = await showModalBottomSheet<Duration>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.appThemeColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -947,7 +945,7 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
                   onTap: () => Navigator.of(context).pop(option),
                 ),
                 if (option != options.last)
-                  const Divider(height: 1, color: AppColors.separator),
+                  Divider(height: 1, color: context.appThemeColors.separator),
               ],
             ],
           ),
@@ -974,7 +972,7 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
     final duration = await showModalBottomSheet<Duration>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.appThemeColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -1001,7 +999,7 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
                   onTap: () => Navigator.of(context).pop(option),
                 ),
                 if (option != options.last)
-                  const Divider(height: 1, color: AppColors.separator),
+                  Divider(height: 1, color: context.appThemeColors.separator),
               ],
             ],
           ),
@@ -1088,7 +1086,7 @@ class _SettingsBottomSheet extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.separator,
+                    color: context.appThemeColors.separator,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),

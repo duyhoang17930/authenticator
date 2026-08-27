@@ -11,12 +11,13 @@ Future<void> showAddAuthenticatorAccountSheet(
   return showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
+    backgroundColor: Colors.transparent,
     builder: (sheetContext) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.appThemeColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.large),
           ),
           child: Padding(
@@ -28,7 +29,7 @@ Future<void> showAddAuthenticatorAccountSheet(
                   width: 42,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: AppColors.separator,
+                    color: context.appThemeColors.separator,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),
@@ -77,7 +78,7 @@ class _SheetOption extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: AppColors.textPrimary),
+      leading: Icon(icon, color: context.appThemeColors.textPrimary),
       title: Text(label, style: Theme.of(context).textTheme.titleLarge),
       onTap: onTap,
     );

@@ -28,7 +28,8 @@ class PasswordsPlaceholderScreen extends StatefulWidget {
       _PasswordsPlaceholderScreenState();
 }
 
-class _PasswordsPlaceholderScreenState extends State<PasswordsPlaceholderScreen> {
+class _PasswordsPlaceholderScreenState
+    extends State<PasswordsPlaceholderScreen> {
   final _searchController = TextEditingController();
 
   @override
@@ -79,7 +80,7 @@ class _PasswordsPlaceholderScreenState extends State<PasswordsPlaceholderScreen>
                       hintText: 'Search',
                       prefixIcon: const Icon(Icons.search_rounded),
                       filled: true,
-                      fillColor: AppColors.surface,
+                      fillColor: context.appThemeColors.surface,
                     ),
                   ),
                 ],
@@ -117,7 +118,9 @@ class _PasswordsPlaceholderScreenState extends State<PasswordsPlaceholderScreen>
 
   Future<void> _openTemplateSelection() async {
     final draft = await Navigator.of(context).push<PasswordEntryDraft>(
-      MaterialPageRoute(builder: (_) => const PasswordTemplateSelectionScreen()),
+      MaterialPageRoute(
+        builder: (_) => const PasswordTemplateSelectionScreen(),
+      ),
     );
     if (!mounted || draft == null) return;
 
@@ -199,13 +202,13 @@ class _CloudSyncIndicator extends StatelessWidget {
         Container(
           width: 42,
           height: 42,
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
+          decoration: BoxDecoration(
+            color: context.appThemeColors.surface,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.cloud_upload_outlined,
-            color: AppColors.textSecondary,
+            color: context.appThemeColors.textSecondary,
             size: 22,
           ),
         ),
@@ -236,13 +239,16 @@ class _NoPasswordSearchResults extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('No matching passwords.', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'No matching passwords.',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Try a different service, username, or URL.',

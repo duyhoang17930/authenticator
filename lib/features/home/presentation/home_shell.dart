@@ -102,7 +102,7 @@ class _HomeShellState extends State<HomeShell> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
           Positioned.fill(
@@ -354,9 +354,11 @@ class _FloatingHomeNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(36),
         boxShadow: const [
           BoxShadow(
@@ -377,7 +379,7 @@ class _FloatingHomeNavBar extends StatelessWidget {
                   curve: Curves.easeOut,
                   decoration: BoxDecoration(
                     color: index == selectedIndex
-                        ? AppColors.surfaceSoft
+                        ? context.appThemeColors.surfaceSoft
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.large),
                   ),
@@ -398,8 +400,8 @@ class _FloatingHomeNavBar extends StatelessWidget {
                                 : items[index].icon,
                             size: 22,
                             color: index == selectedIndex
-                                ? AppColors.textPrimary
-                                : AppColors.inactive,
+                                ? themeColors.textPrimary
+                                : themeColors.inactive,
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
@@ -408,8 +410,8 @@ class _FloatingHomeNavBar extends StatelessWidget {
                                 ?.copyWith(
                                   fontSize: 12,
                                   color: index == selectedIndex
-                                      ? AppColors.textPrimary
-                                      : AppColors.inactive,
+                                      ? themeColors.textPrimary
+                                      : themeColors.inactive,
                                   fontWeight: index == selectedIndex
                                       ? FontWeight.w600
                                       : FontWeight.w400,

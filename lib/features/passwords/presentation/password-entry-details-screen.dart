@@ -43,9 +43,9 @@ class _PasswordEntryDetailsScreenState
     final canOpenUrl = _launchUri != null;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         title: const Text('Password details'),
         actions: [
@@ -277,7 +277,7 @@ class _HeaderCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
@@ -291,8 +291,8 @@ class _HeaderCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 28,
-            backgroundColor: AppColors.surfaceSoft,
-            foregroundColor: AppColors.textPrimary,
+            backgroundColor: context.appThemeColors.surfaceSoft,
+            foregroundColor: context.appThemeColors.textPrimary,
             child: Text(_monogram()),
           ),
           const SizedBox(width: 16),
@@ -344,7 +344,7 @@ class _InfoCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(

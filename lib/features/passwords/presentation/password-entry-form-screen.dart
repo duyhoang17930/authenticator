@@ -21,7 +21,8 @@ class PasswordEntryFormScreen extends StatefulWidget {
   bool get isEditing => initialDraft != null;
 
   @override
-  State<PasswordEntryFormScreen> createState() => _PasswordEntryFormScreenState();
+  State<PasswordEntryFormScreen> createState() =>
+      _PasswordEntryFormScreenState();
 }
 
 class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
@@ -39,7 +40,9 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
     _serviceController = TextEditingController(
       text: draft?.serviceName ?? widget.initialServiceName,
     );
-    _urlController = TextEditingController(text: draft?.url ?? widget.initialUrl);
+    _urlController = TextEditingController(
+      text: draft?.url ?? widget.initialUrl,
+    );
     _usernameController.text = draft?.username ?? '';
     _passwordController.text = draft?.password ?? '';
     _notesController.text = draft?.notes ?? '';
@@ -58,11 +61,12 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isValid = _serviceController.text.trim().isNotEmpty;
+    final themeColors = context.appThemeColors;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: true,
         title: Text(widget.isEditing ? 'Edit password' : 'Add password'),
@@ -70,7 +74,9 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
       body: SafeArea(
         child: AnimatedPadding(
           duration: const Duration(milliseconds: 180),
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: Form(
             key: _formKey,
             child: SingleChildScrollView(
@@ -81,7 +87,10 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('General', style: Theme.of(context).textTheme.titleLarge),
+                      Text(
+                        'General',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                       const SizedBox(height: AppSpacing.md),
                       _FormCard(
                         children: [
@@ -120,11 +129,14 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      Text('Notes', style: Theme.of(context).textTheme.titleLarge),
+                      Text(
+                        'Notes',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                       const SizedBox(height: AppSpacing.md),
                       Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: themeColors.surface,
                           borderRadius: BorderRadius.circular(24),
                         ),
                         padding: const EdgeInsets.all(20),
@@ -232,7 +244,7 @@ class _FormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(children: children),
@@ -243,7 +255,7 @@ class _FormCard extends StatelessWidget {
 class _FormDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return const Divider(height: 1, color: AppColors.separator);
+    return Divider(height: 1, color: context.appThemeColors.separator);
   }
 }
 
@@ -255,14 +267,16 @@ class _ServiceField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Row(
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundColor: AppColors.surfaceSoft,
-            foregroundColor: AppColors.textPrimary,
+            backgroundColor: themeColors.surfaceSoft,
+            foregroundColor: themeColors.textPrimary,
             child: Text(
               controller.text.trim().isEmpty
                   ? '+'

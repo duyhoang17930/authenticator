@@ -45,9 +45,9 @@ class _AuthenticatorAccountPreviewScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         title: const Text('Review account'),
       ),
@@ -64,7 +64,7 @@ class _AuthenticatorAccountPreviewScreenState
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: context.appThemeColors.surface,
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: const [
                         BoxShadow(
@@ -91,10 +91,11 @@ class _AuthenticatorAccountPreviewScreenState
                         const SizedBox(height: AppSpacing.xl),
                         Text(
                           _code,
-                          style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                            color: AppColors.bluePrimary,
-                            letterSpacing: 3,
-                          ),
+                          style: Theme.of(context).textTheme.displayLarge
+                              ?.copyWith(
+                                color: AppColors.bluePrimary,
+                                letterSpacing: 3,
+                              ),
                         ),
                         const SizedBox(height: AppSpacing.md),
                         Text(

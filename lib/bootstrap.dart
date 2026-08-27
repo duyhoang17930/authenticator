@@ -1,4 +1,3 @@
-import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/security/pin-verifier-service.dart';
 import 'package:authenticator/core/security/secure-storage-service.dart';
 import 'package:authenticator/core/widgets/security_illustration.dart';
@@ -158,7 +157,7 @@ class _BootstrapLoadingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Center(
           child: Column(

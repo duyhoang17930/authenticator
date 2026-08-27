@@ -23,3 +23,108 @@ abstract final class AppColors {
   static const red = Color(0xFFFF3B30);
   static const inactive = Color(0xFFA7A7A7);
 }
+
+@immutable
+class AppThemeColors extends ThemeExtension<AppThemeColors> {
+  const AppThemeColors({
+    required this.background,
+    required this.surface,
+    required this.surfaceSoft,
+    required this.surfaceMuted,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.separator,
+    required this.inactive,
+  });
+
+  final Color background;
+  final Color surface;
+  final Color surfaceSoft;
+  final Color surfaceMuted;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textMuted;
+  final Color separator;
+  final Color inactive;
+
+  static const light = AppThemeColors(
+    background: AppColors.background,
+    surface: AppColors.surface,
+    surfaceSoft: AppColors.surfaceSoft,
+    surfaceMuted: AppColors.surfaceMuted,
+    textPrimary: AppColors.textPrimary,
+    textSecondary: AppColors.textSecondary,
+    textMuted: AppColors.textMuted,
+    separator: AppColors.separator,
+    inactive: AppColors.inactive,
+  );
+
+  static const dark = AppThemeColors(
+    background: Color(0xFF101113),
+    surface: Color(0xFF1B1B1D),
+    surfaceSoft: Color(0xFF242428),
+    surfaceMuted: Color(0xFF2C2C2E),
+    textPrimary: AppColors.white,
+    textSecondary: Color(0xFFC5C5C7),
+    textMuted: Color(0xFF9A9AA0),
+    separator: Color(0xFF2C2C2E),
+    inactive: Color(0xFF6F6F76),
+  );
+
+  @override
+  AppThemeColors copyWith({
+    Color? background,
+    Color? surface,
+    Color? surfaceSoft,
+    Color? surfaceMuted,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textMuted,
+    Color? separator,
+    Color? inactive,
+  }) {
+    return AppThemeColors(
+      background: background ?? this.background,
+      surface: surface ?? this.surface,
+      surfaceSoft: surfaceSoft ?? this.surfaceSoft,
+      surfaceMuted: surfaceMuted ?? this.surfaceMuted,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      textMuted: textMuted ?? this.textMuted,
+      separator: separator ?? this.separator,
+      inactive: inactive ?? this.inactive,
+    );
+  }
+
+  @override
+  AppThemeColors lerp(ThemeExtension<AppThemeColors>? other, double t) {
+    if (other is! AppThemeColors) {
+      return this;
+    }
+
+    return AppThemeColors(
+      background: Color.lerp(background, other.background, t) ?? background,
+      surface: Color.lerp(surface, other.surface, t) ?? surface,
+      surfaceSoft: Color.lerp(surfaceSoft, other.surfaceSoft, t) ?? surfaceSoft,
+      surfaceMuted:
+          Color.lerp(surfaceMuted, other.surfaceMuted, t) ?? surfaceMuted,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t) ?? textPrimary,
+      textSecondary:
+          Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
+      textMuted: Color.lerp(textMuted, other.textMuted, t) ?? textMuted,
+      separator: Color.lerp(separator, other.separator, t) ?? separator,
+      inactive: Color.lerp(inactive, other.inactive, t) ?? inactive,
+    );
+  }
+}
+
+extension AppThemeColorsContext on BuildContext {
+  AppThemeColors get appThemeColors {
+    final theme = Theme.of(this);
+    return theme.extension<AppThemeColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppThemeColors.dark
+            : AppThemeColors.light);
+  }
+}

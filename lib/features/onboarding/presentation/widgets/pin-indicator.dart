@@ -10,10 +10,12 @@ class PinIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: themeColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
         boxShadow: const [
           BoxShadow(
@@ -35,8 +37,8 @@ class PinIndicator extends StatelessWidget {
               height: 14,
               decoration: BoxDecoration(
                 color: isFilled
-                    ? (hasError ? AppColors.red : AppColors.textPrimary)
-                    : AppColors.surfaceMuted,
+                    ? (hasError ? AppColors.red : themeColors.textPrimary)
+                    : themeColors.surfaceMuted,
                 shape: BoxShape.circle,
               ),
             ),

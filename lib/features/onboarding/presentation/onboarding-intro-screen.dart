@@ -1,4 +1,3 @@
-import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/core/widgets/app_primary_button.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +21,7 @@ class OnboardingIntroScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

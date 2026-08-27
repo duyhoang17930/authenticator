@@ -57,9 +57,9 @@ class _AppIconSelectionScreenState extends State<AppIconSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: true,
         title: const Text('App icon'),
@@ -216,10 +216,12 @@ class _AppIconOptionCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.appThemeColors.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: isSelected ? AppColors.bluePrimary : AppColors.separator,
+              color: isSelected
+                  ? AppColors.bluePrimary
+                  : context.appThemeColors.separator,
               width: isSelected ? 2 : 1,
             ),
           ),

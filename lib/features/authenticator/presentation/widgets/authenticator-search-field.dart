@@ -14,15 +14,17 @@ class AuthenticatorSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return TextField(
       controller: controller,
       textInputAction: TextInputAction.search,
       onChanged: onChanged,
       decoration: InputDecoration(
         hintText: 'Search accounts',
-        prefixIcon: const Icon(
+        prefixIcon: Icon(
           Icons.search_rounded,
-          color: AppColors.textSecondary,
+          color: themeColors.textSecondary,
         ),
         suffixIcon: controller.text.isEmpty
             ? null
@@ -31,13 +33,13 @@ class AuthenticatorSearchField extends StatelessWidget {
                   controller.clear();
                   onChanged('');
                 },
-                icon: const Icon(
+                icon: Icon(
                   Icons.close_rounded,
-                  color: AppColors.textSecondary,
+                  color: themeColors.textSecondary,
                 ),
               ),
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: themeColors.surface,
         contentPadding: const EdgeInsets.symmetric(vertical: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),

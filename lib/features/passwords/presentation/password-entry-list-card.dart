@@ -10,6 +10,8 @@ class PasswordEntryListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return InkWell(
       borderRadius: BorderRadius.circular(24),
       onTap: onTap,
@@ -17,7 +19,7 @@ class PasswordEntryListCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: themeColors.surface,
           borderRadius: BorderRadius.circular(24),
           boxShadow: const [
             BoxShadow(
@@ -30,8 +32,8 @@ class PasswordEntryListCard extends StatelessWidget {
         child: Row(
           children: [
             CircleAvatar(
-              backgroundColor: AppColors.surfaceSoft,
-              foregroundColor: AppColors.textPrimary,
+              backgroundColor: themeColors.surfaceSoft,
+              foregroundColor: themeColors.textPrimary,
               child: Text(_monogram()),
             ),
             const SizedBox(width: 14),
@@ -39,13 +41,19 @@ class PasswordEntryListCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(entry.serviceName, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    entry.serviceName,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 4),
-                  Text(_subtitle(), style: Theme.of(context).textTheme.bodyMedium),
+                  Text(
+                    _subtitle(),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+            Icon(Icons.chevron_right_rounded, color: themeColors.textSecondary),
           ],
         ),
       ),

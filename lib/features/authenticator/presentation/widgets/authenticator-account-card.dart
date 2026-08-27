@@ -72,11 +72,13 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: themeColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
@@ -143,9 +145,9 @@ class _AuthenticatorAccountCardState extends State<AuthenticatorAccountCard> {
                           ),
                       ];
                     },
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_vert_rounded,
-                      color: AppColors.textSecondary,
+                      color: themeColors.textSecondary,
                     ),
                   ),
                 ],

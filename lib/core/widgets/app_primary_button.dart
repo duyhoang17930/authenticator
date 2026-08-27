@@ -18,6 +18,9 @@ class AppPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return SizedBox(
       width: double.infinity,
       height: 60,
@@ -25,10 +28,10 @@ class AppPrimaryButton extends StatelessWidget {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           elevation: 0,
-          backgroundColor: AppColors.blackButton,
-          disabledBackgroundColor: AppColors.surfaceMuted,
-          foregroundColor: AppColors.white,
-          disabledForegroundColor: AppColors.textSecondary,
+          backgroundColor: colorScheme.primary,
+          disabledBackgroundColor: themeColors.surfaceMuted,
+          foregroundColor: colorScheme.onPrimary,
+          disabledForegroundColor: themeColors.textSecondary,
           shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         ),

@@ -49,10 +49,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: true,
         title: const Text('Sync'),
@@ -116,7 +118,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                         const SizedBox(height: AppSpacing.lg),
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSoft,
+                            color: themeColors.surfaceSoft,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Padding(
@@ -266,7 +268,7 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Padding(
@@ -318,7 +320,7 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.appThemeColors.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Padding(

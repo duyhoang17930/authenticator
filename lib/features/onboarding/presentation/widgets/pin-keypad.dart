@@ -16,6 +16,8 @@ class PinKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     const rows = [
       ['1', '2', '3'],
       ['4', '5', '6'],
@@ -50,7 +52,7 @@ class PinKeypad extends StatelessWidget {
               onPressed: enabled ? onBackspace : null,
               icon: const Icon(Icons.backspace_outlined),
               iconSize: 24,
-              color: AppColors.textPrimary,
+              color: themeColors.textPrimary,
             ),
           ],
         ),
@@ -91,6 +93,8 @@ class _PinDigitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
     return SizedBox(
       width: 88,
       height: 58,
@@ -98,9 +102,9 @@ class _PinDigitButton extends StatelessWidget {
         onPressed: enabled ? onTap : null,
         style: FilledButton.styleFrom(
           elevation: 0,
-          backgroundColor: AppColors.surface,
-          disabledBackgroundColor: AppColors.surface,
-          foregroundColor: AppColors.textPrimary,
+          backgroundColor: themeColors.surface,
+          disabledBackgroundColor: themeColors.surface,
+          foregroundColor: themeColors.textPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.medium),
           ),

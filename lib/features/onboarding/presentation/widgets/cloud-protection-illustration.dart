@@ -98,10 +98,10 @@ class _OrbitIcon extends StatelessWidget {
     return Container(
       width: 40,
       height: 40,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
+      decoration: BoxDecoration(
+        color: context.appThemeColors.surface,
         shape: BoxShape.circle,
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
             color: Color(0x0A000000),
             blurRadius: 20,
@@ -109,7 +109,7 @@ class _OrbitIcon extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(icon, color: AppColors.textPrimary, size: 20),
+      child: Icon(icon, color: context.appThemeColors.textPrimary, size: 20),
     );
   }
 }
