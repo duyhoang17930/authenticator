@@ -50,6 +50,24 @@ class PinVerifierService {
     await _secureStorage.delete(_pinSaltKey);
   }
 
+  Future<PinVerifierSnapshot?> getSnapshot() async {
+    final hash = await _secureStorage.read(_pinHashKey);
+    final salt = await _secureStorage.read(_pinSaltKey);
+    if (hash == null || salt == null) return null;
+
+    return PinVerifierSnapshot(hash: hash, salt: salt);
+  }
+
+  Future<void> restoreSnapshot(PinVerifierSnapshot? snapshot) async {
+    if (snapshot == null) {
+      await clearPin();
+      return;
+    }
+
+    await _secureStorage.write(key: _pinHashKey, value: snapshot.hash);
+    await _secureStorage.write(key: _pinSaltKey, value: snapshot.salt);
+  }
+
   Future<_StoredPinVerifier?> _readStoredVerifier() async {
     final hash = await _secureStorage.read(_pinHashKey);
     final salt = await _secureStorage.read(_pinSaltKey);
@@ -83,4 +101,22 @@ class _StoredPinVerifier {
 
   final Uint8List hash;
   final Uint8List salt;
+}
+
+class PinVerifierSnapshot {
+  const PinVerifierSnapshot({required this.hash, required this.salt});
+
+  final String hash;
+  final String salt;
+
+  Map<String, dynamic> toJson() {
+    return {'hash': hash, 'salt': salt};
+  }
+
+  factory PinVerifierSnapshot.fromJson(Map<String, dynamic> json) {
+    return PinVerifierSnapshot(
+      hash: json['hash'] as String? ?? '',
+      salt: json['salt'] as String? ?? '',
+    );
+  }
 }

@@ -41,7 +41,36 @@ class AuthenticatorAccountDraft {
   final int period;
   final String? iconKey;
 
-  String get normalizedSecret => secret.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+  String get normalizedSecret =>
+      secret.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'issuer': issuer,
+      'accountName': accountName,
+      'secret': secret,
+      'algorithm': algorithm.label,
+      'digits': digits,
+      'period': period,
+      'iconKey': iconKey,
+    };
+  }
+
+  factory AuthenticatorAccountDraft.fromJson(Map<String, dynamic> json) {
+    return AuthenticatorAccountDraft(
+      id: json['id'] as String?,
+      issuer: json['issuer'] as String? ?? '',
+      accountName: json['accountName'] as String? ?? '',
+      secret: json['secret'] as String? ?? '',
+      algorithm: TotpAlgorithm.fromString(
+        json['algorithm'] as String? ?? TotpAlgorithm.sha1.label,
+      ),
+      digits: json['digits'] as int? ?? 6,
+      period: json['period'] as int? ?? 30,
+      iconKey: json['iconKey'] as String?,
+    );
+  }
 
   AuthenticatorAccountDraft copyWith({
     String? id,

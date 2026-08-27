@@ -10,7 +10,7 @@ import 'package:authenticator/features/authenticator/presentation/authenticator_
 import 'package:authenticator/features/authenticator/presentation/totp-second-ticker.dart';
 import 'package:authenticator/features/passwords/data/password-repository.dart';
 import 'package:authenticator/features/passwords/presentation/passwords_placeholder_screen.dart';
-import 'package:authenticator/features/settings/presentation/settings_placeholder_screen.dart';
+import 'package:authenticator/features/settings/presentation/settings_screen.dart';
 import 'package:flutter/material.dart';
 
 class HomeShell extends StatefulWidget {
@@ -92,9 +92,12 @@ class _HomeShellState extends State<HomeShell> {
               onEntryUpdated: _updatePasswordEntry,
               onEntryDeleted: _deletePasswordEntry,
             ),
-      SettingsPlaceholderScreen(
+      SettingsScreen(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
+        accountCount: _accounts.length,
+        passwordEntryCount: _passwordEntries.length,
+        onVaultRestored: _refreshVaultData,
       ),
     ];
 
@@ -195,7 +198,9 @@ class _HomeShellState extends State<HomeShell> {
   int _indexOfPasswordEntry(PasswordEntryDraft entry) {
     final id = entry.id;
     if (id != null) {
-      final index = _passwordEntries.indexWhere((candidate) => candidate.id == id);
+      final index = _passwordEntries.indexWhere(
+        (candidate) => candidate.id == id,
+      );
       if (index >= 0) return index;
     }
 
@@ -209,8 +214,12 @@ class _HomeShellState extends State<HomeShell> {
     final candidateKey = _accountIdentityKey(candidate);
 
     for (final account in _accounts) {
-      if (identical(account, excludedAccount)) continue;
-      if (excludedAccount?.id != null && account.id == excludedAccount!.id) continue;
+      if (identical(account, excludedAccount)) {
+        continue;
+      }
+      if (excludedAccount?.id != null && account.id == excludedAccount!.id) {
+        continue;
+      }
       if (_accountIdentityKey(account) == candidateKey) {
         return true;
       }
@@ -270,6 +279,16 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  Future<void> _refreshVaultData() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingAccounts = true;
+      _isLoadingPasswords = true;
+    });
+    await Future.wait([_loadAccounts(), _loadPasswordEntries()]);
+  }
+
   void _schedulePersist() {
     _saveQueue = _saveQueue.then((_) async {
       try {
@@ -281,12 +300,16 @@ class _HomeShellState extends State<HomeShell> {
   void _schedulePasswordPersist() {
     _passwordSaveQueue = _passwordSaveQueue.then((_) async {
       try {
-        await _persistPasswordEntries(List<PasswordEntryDraft>.from(_passwordEntries));
+        await _persistPasswordEntries(
+          List<PasswordEntryDraft>.from(_passwordEntries),
+        );
       } catch (_) {}
     });
   }
 
-  Future<void> _persistAccounts(List<AuthenticatorAccountDraft> accounts) async {
+  Future<void> _persistAccounts(
+    List<AuthenticatorAccountDraft> accounts,
+  ) async {
     final persistedAccounts = await _repository.saveAccounts(accounts);
     if (!mounted) return;
 

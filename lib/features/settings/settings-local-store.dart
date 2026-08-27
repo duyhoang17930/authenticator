@@ -22,12 +22,10 @@ class SettingsLocalStore {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     final preferences = await SharedPreferences.getInstance();
-    final value = switch (mode) {
-      ThemeMode.dark => 'dark',
-      ThemeMode.system => 'system',
-      ThemeMode.light => 'light',
-    };
-    await preferences.setString(_themeModeKey, value);
+    await preferences.setString(
+      _themeModeKey,
+      SettingsSnapshot.themeModeId(mode),
+    );
   }
 
   Future<bool> isAppleWatchEnabled() async {
@@ -85,5 +83,100 @@ class SettingsLocalStore {
   Future<void> setSelectedAppIconId(String value) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_selectedAppIconKey, value);
+  }
+
+  Future<SettingsSnapshot> getSnapshot() async {
+    return SettingsSnapshot(
+      themeMode: await getThemeMode(),
+      appleWatchEnabled: await isAppleWatchEnabled(),
+      autoLockTimeout: await getAutoLockTimeout(),
+      otpClipboardTimeout: await getOtpClipboardTimeout(),
+      passwordClipboardTimeout: await getPasswordClipboardTimeout(),
+      selectedAppIconId: await getSelectedAppIconId(),
+    );
+  }
+
+  Future<void> restoreSnapshot(SettingsSnapshot snapshot) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _themeModeKey,
+      SettingsSnapshot.themeModeId(snapshot.themeMode),
+    );
+    await preferences.setBool(
+      _appleWatchEnabledKey,
+      snapshot.appleWatchEnabled,
+    );
+    await preferences.setInt(
+      _autoLockSecondsKey,
+      snapshot.autoLockTimeout.inSeconds,
+    );
+    await preferences.setInt(
+      _otpClipboardTimeoutSecondsKey,
+      snapshot.otpClipboardTimeout.inSeconds,
+    );
+    await preferences.setInt(
+      _passwordClipboardTimeoutSecondsKey,
+      snapshot.passwordClipboardTimeout.inSeconds,
+    );
+    await preferences.setString(
+      _selectedAppIconKey,
+      snapshot.selectedAppIconId,
+    );
+  }
+}
+
+class SettingsSnapshot {
+  const SettingsSnapshot({
+    required this.themeMode,
+    required this.appleWatchEnabled,
+    required this.autoLockTimeout,
+    required this.otpClipboardTimeout,
+    required this.passwordClipboardTimeout,
+    required this.selectedAppIconId,
+  });
+
+  final ThemeMode themeMode;
+  final bool appleWatchEnabled;
+  final Duration autoLockTimeout;
+  final Duration otpClipboardTimeout;
+  final Duration passwordClipboardTimeout;
+  final String selectedAppIconId;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'themeMode': themeModeId(themeMode),
+      'appleWatchEnabled': appleWatchEnabled,
+      'autoLockSeconds': autoLockTimeout.inSeconds,
+      'otpClipboardTimeoutSeconds': otpClipboardTimeout.inSeconds,
+      'passwordClipboardTimeoutSeconds': passwordClipboardTimeout.inSeconds,
+      'selectedAppIconId': selectedAppIconId,
+    };
+  }
+
+  factory SettingsSnapshot.fromJson(Map<String, dynamic> json) {
+    return SettingsSnapshot(
+      themeMode: switch (json['themeMode'] as String? ?? 'light') {
+        'dark' => ThemeMode.dark,
+        'system' => ThemeMode.system,
+        _ => ThemeMode.light,
+      },
+      appleWatchEnabled: json['appleWatchEnabled'] as bool? ?? false,
+      autoLockTimeout: Duration(seconds: json['autoLockSeconds'] as int? ?? 30),
+      otpClipboardTimeout: Duration(
+        seconds: json['otpClipboardTimeoutSeconds'] as int? ?? 30,
+      ),
+      passwordClipboardTimeout: Duration(
+        seconds: json['passwordClipboardTimeoutSeconds'] as int? ?? 60,
+      ),
+      selectedAppIconId: json['selectedAppIconId'] as String? ?? 'default',
+    );
+  }
+
+  static String themeModeId(ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+      ThemeMode.light => 'light',
+    };
   }
 }

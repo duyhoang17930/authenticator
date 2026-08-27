@@ -17,6 +17,30 @@ class PasswordEntryDraft {
   final String notes;
   final String? iconKey;
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'serviceName': serviceName,
+      'url': url,
+      'username': username,
+      'password': password,
+      'notes': notes,
+      'iconKey': iconKey,
+    };
+  }
+
+  factory PasswordEntryDraft.fromJson(Map<String, dynamic> json) {
+    return PasswordEntryDraft(
+      id: json['id'] as String?,
+      serviceName: json['serviceName'] as String? ?? '',
+      url: json['url'] as String? ?? '',
+      username: json['username'] as String? ?? '',
+      password: json['password'] as String? ?? '',
+      notes: json['notes'] as String? ?? '',
+      iconKey: json['iconKey'] as String?,
+    );
+  }
+
   PasswordEntryDraft copyWith({
     String? id,
     String? serviceName,

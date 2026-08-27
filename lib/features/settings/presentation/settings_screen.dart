@@ -6,26 +6,37 @@ import 'package:authenticator/core/security/pin-verifier-service.dart';
 import 'package:authenticator/core/security/secure-storage-service.dart';
 import 'package:authenticator/features/onboarding/data/onboarding-local-store.dart';
 import 'package:authenticator/features/settings/presentation/app-icon-selection-screen.dart';
+import 'package:authenticator/features/settings/presentation/apple-watch-settings-screen.dart';
+import 'package:authenticator/features/settings/presentation/backup-restore-screen.dart';
+import 'package:authenticator/features/settings/presentation/change-pin-screen.dart';
+import 'package:authenticator/features/settings/presentation/settings-document-screen.dart';
+import 'package:authenticator/features/settings/presentation/support-screen.dart';
 import 'package:authenticator/features/settings/settings-local-store.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
 
-class SettingsPlaceholderScreen extends StatefulWidget {
-  const SettingsPlaceholderScreen({
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.accountCount,
+    required this.passwordEntryCount,
+    required this.onVaultRestored,
     super.key,
   });
 
   final ThemeMode themeMode;
   final Future<void> Function(ThemeMode mode) onThemeModeChanged;
+  final int accountCount;
+  final int passwordEntryCount;
+  final Future<void> Function() onVaultRestored;
 
   @override
-  State<SettingsPlaceholderScreen> createState() =>
-      _SettingsPlaceholderScreenState();
+  State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
+class _SettingsScreenState extends State<SettingsScreen> {
   final SettingsLocalStore _settingsStore = SettingsLocalStore();
   final InAppReview _inAppReview = InAppReview.instance;
 
@@ -49,7 +60,11 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
             children: [
               Text('Settings', style: Theme.of(context).textTheme.displayLarge),
               const SizedBox(height: AppSpacing.xl),
-              _ProBanner(onTap: () => _showSoon('Pro upgrade continues next.')),
+              _VaultOverviewCard(
+                accountCount: widget.accountCount,
+                passwordEntryCount: widget.passwordEntryCount,
+                onTap: _openBackupAndRestore,
+              ),
               const SizedBox(height: AppSpacing.xl),
               const _SettingsSectionLabel('General'),
               const SizedBox(height: AppSpacing.md),
@@ -59,8 +74,9 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
                     icon: Icons.cloud_outlined,
                     iconBackgroundColor: AppColors.green,
                     title: 'Sync',
-                    subtitle: 'Secure backup is prepared for a later slice.',
-                    onTap: () => _showSoon('Cloud sync continues next.'),
+                    subtitle:
+                        'Create encrypted backups and restore this vault.',
+                    onTap: _openBackupAndRestore,
                   ),
                   _SettingsRow(
                     icon: Icons.wb_sunny_outlined,
@@ -79,6 +95,8 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
                       icon: Icons.apps_rounded,
                       iconBackgroundColor: AppColors.bluePrimary,
                       title: 'Change app icon',
+                      subtitle:
+                          'Choose the icon shown on your iPhone home screen.',
                       onTap: _openAppIconSelection,
                     ),
                   _SettingsRow(
@@ -99,9 +117,10 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
                     icon: Icons.watch_outlined,
                     iconBackgroundColor: AppColors.turquoise,
                     title: 'Apple Watch',
-                    subtitle:
-                        'Prepare a watch companion for quick access later.',
-                    onTap: () => _toggleAppleWatch(),
+                    subtitle: _isAppleWatchEnabled
+                        ? 'Companion prep enabled for future restores.'
+                        : 'Companion prep disabled.',
+                    onTap: _openAppleWatchSettings,
                     trailing: Switch.adaptive(
                       value: _isAppleWatchEnabled,
                       onChanged: _toggleAppleWatch,
@@ -135,9 +154,9 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
                     icon: Icons.mail_outline_rounded,
                     iconBackgroundColor: AppColors.bluePrimary,
                     title: 'Contact us',
-                    subtitle: 'Let us know if you run into any issues.',
-                    onTap: () =>
-                        _showSoon('Support contact is not configured yet.'),
+                    subtitle:
+                        'Prepare a support summary with your issue details.',
+                    onTap: _openSupport,
                   ),
                   _SettingsRow(
                     icon: Icons.star_outline_rounded,
@@ -149,14 +168,13 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
                     icon: Icons.description_outlined,
                     iconBackgroundColor: AppColors.orange,
                     title: 'Terms of use',
-                    onTap: () => _showSoon('Terms link is not configured yet.'),
+                    onTap: _openTerms,
                   ),
                   _SettingsRow(
                     icon: Icons.shield_outlined,
                     iconBackgroundColor: AppColors.turquoise,
                     title: 'Privacy policy',
-                    onTap: () =>
-                        _showSoon('Privacy link is not configured yet.'),
+                    onTap: _openPrivacy,
                     showDivider: false,
                   ),
                 ],
@@ -166,6 +184,25 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _loadPreferences() async {
+    final appleWatchEnabled = await _settingsStore.isAppleWatchEnabled();
+    if (!mounted) return;
+
+    setState(() {
+      _isAppleWatchEnabled = appleWatchEnabled;
+    });
+  }
+
+  bool get _showsAppIconSettings => defaultTargetPlatform == TargetPlatform.iOS;
+
+  String get _themeModeLabel {
+    return switch (widget.themeMode) {
+      ThemeMode.dark => 'Dark mode',
+      ThemeMode.system => 'System',
+      ThemeMode.light => 'Light mode',
+    };
   }
 
   Future<void> _openHowToUse() {
@@ -180,31 +217,103 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
     ).push(MaterialPageRoute(builder: (_) => const AppIconSelectionScreen()));
   }
 
+  Future<void> _openBackupAndRestore() {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BackupRestoreScreen(
+          accountCount: widget.accountCount,
+          passwordEntryCount: widget.passwordEntryCount,
+          onThemeModeRestored: widget.onThemeModeChanged,
+          onVaultRestored: widget.onVaultRestored,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAppleWatchSettings() {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AppleWatchSettingsScreen(
+          isEnabled: _isAppleWatchEnabled,
+          onChanged: _toggleAppleWatch,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openSecuritySettings() {
     return Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const _SecuritySettingsScreen()));
   }
 
-  Future<void> _loadPreferences() async {
-    final appleWatchEnabled = await _settingsStore.isAppleWatchEnabled();
-    if (!mounted) return;
-
-    setState(() {
-      _isAppleWatchEnabled = appleWatchEnabled;
-    });
+  Future<void> _openSupport() {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SupportScreen(
+          accountCount: widget.accountCount,
+          passwordEntryCount: widget.passwordEntryCount,
+        ),
+      ),
+    );
   }
 
-  bool get _showsAppIconSettings {
-    return false;
+  Future<void> _openTerms() {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const SettingsDocumentScreen(
+          title: 'Terms of use',
+          summary:
+              'These local-first terms describe how the Authenticator app should be used on this device.',
+          sections: [
+            SettingsDocumentSection(
+              title: 'Local vault',
+              body:
+                  'Accounts, passwords, and settings stay on your device unless you explicitly export an encrypted backup.',
+            ),
+            SettingsDocumentSection(
+              title: 'User responsibility',
+              body:
+                  'You are responsible for the backup passphrases, PIN choices, and any data you copy or restore.',
+            ),
+            SettingsDocumentSection(
+              title: 'Availability',
+              body:
+                  'Features may evolve across releases, but the app should preserve local access to your saved vault data.',
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
-  String get _themeModeLabel {
-    return switch (widget.themeMode) {
-      ThemeMode.dark => 'Dark mode',
-      ThemeMode.system => 'System',
-      ThemeMode.light => 'Light mode',
-    };
+  Future<void> _openPrivacy() {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const SettingsDocumentScreen(
+          title: 'Privacy policy',
+          summary:
+              'Authenticator is designed to minimize data sharing and keep your sensitive information on-device.',
+          sections: [
+            SettingsDocumentSection(
+              title: 'Stored data',
+              body:
+                  'Authenticator stores your accounts, passwords, PIN verifier, and preferences locally using encrypted repositories and secure storage where applicable.',
+            ),
+            SettingsDocumentSection(
+              title: 'Clipboard behavior',
+              body:
+                  'Copied OTP codes, setup keys, usernames, and passwords use automatic clipboard clearing based on the timeouts you choose in App security.',
+            ),
+            SettingsDocumentSection(
+              title: 'Backup handling',
+              body:
+                  'When you create a backup, the exported text is protected with your passphrase before it leaves the app. Keep that passphrase private.',
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _showThemeModeSheet() async {
@@ -266,15 +375,11 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
     );
     if (mode == null || !mounted) return;
 
-    await _setThemeMode(mode);
-  }
-
-  Future<void> _setThemeMode(ThemeMode mode) async {
     await widget.onThemeModeChanged(mode);
   }
 
   Future<void> _toggleThemeMode(bool value) {
-    return _setThemeMode(value ? ThemeMode.light : ThemeMode.dark);
+    return widget.onThemeModeChanged(value ? ThemeMode.light : ThemeMode.dark);
   }
 
   Future<void> _toggleAppleWatch([bool? value]) async {
@@ -283,13 +388,6 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
       _isAppleWatchEnabled = nextValue;
     });
     await _settingsStore.setAppleWatchEnabled(nextValue);
-    if (!mounted) return;
-
-    _showSoon(
-      nextValue
-          ? 'Apple Watch preference saved.'
-          : 'Apple Watch preference disabled.',
-    );
   }
 
   Future<void> _requestReview() async {
@@ -297,14 +395,14 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
       final isAvailable = await _inAppReview.isAvailable();
       if (!isAvailable) {
         if (!mounted) return;
-        _showSoon('In-app review is not available on this device yet.');
+        _showMessage('In-app review is not available on this device yet.');
         return;
       }
 
       await _inAppReview.requestReview();
     } catch (_) {
       if (!mounted) return;
-      _showSoon('In-app review could not be opened right now.');
+      _showMessage('In-app review could not be opened right now.');
     }
   }
 
@@ -316,16 +414,22 @@ class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
     };
   }
 
-  void _showSoon(String message) {
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
-class _ProBanner extends StatelessWidget {
-  const _ProBanner({required this.onTap});
+class _VaultOverviewCard extends StatelessWidget {
+  const _VaultOverviewCard({
+    required this.accountCount,
+    required this.passwordEntryCount,
+    required this.onTap,
+  });
 
+  final int accountCount;
+  final int passwordEntryCount;
   final VoidCallback onTap;
 
   @override
@@ -343,48 +447,8 @@ class _ProBanner extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              height: 52,
-              child: Stack(
-                children: const [
-                  Positioned(
-                    left: 0,
-                    top: 8,
-                    child: _BannerIconBubble(
-                      icon: Icons.shield_outlined,
-                      backgroundColor: AppColors.bluePrimary,
-                    ),
-                  ),
-                  Positioned(
-                    left: 30,
-                    top: 0,
-                    child: _BannerIconBubble(
-                      icon: Icons.lock_outline_rounded,
-                      backgroundColor: AppColors.orange,
-                    ),
-                  ),
-                  Positioned(
-                    left: 62,
-                    top: 10,
-                    child: _BannerIconBubble(
-                      icon: Icons.key_outlined,
-                      backgroundColor: AppColors.green,
-                    ),
-                  ),
-                  Positioned(
-                    left: 94,
-                    top: 2,
-                    child: _BannerIconBubble(
-                      icon: Icons.cloud_outlined,
-                      backgroundColor: AppColors.turquoise,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
             Text(
-              'Upgrade to Pro 👑',
+              'Vault overview',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: AppColors.white,
                 fontSize: 24,
@@ -392,7 +456,7 @@ class _ProBanner extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Secure cloud backup and unlimited account management.',
+              'Keep $accountCount accounts and $passwordEntryCount password entries protected with encrypted backups.',
               style: Theme.of(
                 context,
               ).textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
@@ -400,23 +464,6 @@ class _ProBanner extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _BannerIconBubble extends StatelessWidget {
-  const _BannerIconBubble({required this.icon, required this.backgroundColor});
-
-  final IconData icon;
-  final Color backgroundColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(color: backgroundColor, shape: BoxShape.circle),
-      child: Icon(icon, color: AppColors.white, size: 18),
     );
   }
 }
@@ -569,12 +616,12 @@ class _HowToUseScreen extends StatelessWidget {
       'Open Passwords, pick a template or add a custom entry, then save the service name, account name, password, and notes.',
     ),
     _GuideTopic(
-      'Turn on Face ID',
-      'Enable biometrics during onboarding first. The security settings screen shows whether biometric protection is already available.',
+      'Change your PIN',
+      'Open App security in Settings whenever you need to create a PIN, verify it, or replace it with a new one.',
     ),
     _GuideTopic(
-      'Prepare sync',
-      'Sync architecture is reserved for the Pro slice. Your current accounts and passwords stay encrypted on this device for now.',
+      'Create a backup',
+      'Open Sync in Settings, choose a passphrase, and store the encrypted backup text somewhere you trust.',
     ),
   ];
 
@@ -654,6 +701,13 @@ class _GuideTopicCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GuideTopic {
+  const _GuideTopic(this.title, this.body);
+
+  final String title;
+  final String body;
 }
 
 class _SecuritySettingsScreen extends StatefulWidget {
@@ -745,22 +799,18 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      const _SettingsSectionLabel('Next security controls'),
+                      const _SettingsSectionLabel('Controls'),
                       const SizedBox(height: AppSpacing.md),
                       _SettingsGroup(
                         children: [
                           _SettingsRow(
                             icon: Icons.lock_reset_rounded,
                             iconBackgroundColor: AppColors.bluePrimary,
-                            title: 'Change PIN',
+                            title: data.hasPin ? 'Change PIN' : 'Create PIN',
                             subtitle: data.hasPin
-                                ? 'PIN reset flow continues next.'
-                                : 'Create a PIN from onboarding first.',
-                            onTap: () => _showSoon(
-                              data.hasPin
-                                  ? 'PIN reset continues next.'
-                                  : 'Create a PIN in onboarding first.',
-                            ),
+                                ? 'Replace the current lock PIN.'
+                                : 'Create a 6-digit PIN for app lock.',
+                            onTap: () => _openChangePin(data.hasPin),
                           ),
                           _SettingsRow(
                             icon: Icons.timer_outlined,
@@ -829,6 +879,27 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
       otpClipboardTimeout: otpClipboardTimeout,
       passwordClipboardTimeout: passwordClipboardTimeout,
     );
+  }
+
+  Future<void> _openChangePin(bool hasPin) async {
+    final didSave = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ChangePinScreen(
+          pinVerifierService: _pinVerifierService,
+          hasExistingPin: hasPin,
+        ),
+      ),
+    );
+    if (didSave != true || !mounted) return;
+
+    setState(() {
+      _snapshotFuture = _loadSnapshot();
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(hasPin ? 'PIN updated.' : 'PIN created.')),
+      );
   }
 
   Future<void> _showAutoLockSheet(Duration selected) async {
@@ -998,12 +1069,6 @@ class _SecuritySettingsScreenState extends State<_SecuritySettingsScreen> {
     Duration(seconds: 30),
     Duration(minutes: 1),
   ];
-
-  void _showSoon(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
 }
 
 class _SecuritySnapshot {
@@ -1020,11 +1085,4 @@ class _SecuritySnapshot {
   final Duration autoLockTimeout;
   final Duration otpClipboardTimeout;
   final Duration passwordClipboardTimeout;
-}
-
-class _GuideTopic {
-  const _GuideTopic(this.title, this.body);
-
-  final String title;
-  final String body;
 }
