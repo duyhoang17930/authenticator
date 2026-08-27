@@ -62,8 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: Icons.cloud_outlined,
                     iconBackgroundColor: AppColors.green,
                     title: 'Sync',
-                    subtitle:
-                        'Create encrypted backups and restore this vault.',
+                    subtitle: 'Upload and download this vault with iCloud.',
                     onTap: _openBackupAndRestore,
                   ),
                   _SettingsRow(
@@ -215,17 +214,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SettingsDocumentSection(
               title: 'Local vault',
               body:
-                  'Accounts, passwords, and settings stay on your device unless you explicitly export an encrypted backup.',
+                  'Accounts, passwords, and settings stay on your device by default. If you use Sync, the vault is also stored in your private iCloud database.',
             ),
             SettingsDocumentSection(
               title: 'User responsibility',
               body:
-                  'You are responsible for the backup passphrases, PIN choices, and any data you copy or restore.',
+                  'You are responsible for your PIN choices, your iCloud account access, and any data you upload or restore.',
             ),
             SettingsDocumentSection(
               title: 'Availability',
               body:
-                  'Features may evolve across releases, but the app should preserve local access to your saved vault data.',
+                  'Features may evolve across releases, but the app should preserve local access to your saved vault data and allow CloudKit sync on supported Apple devices.',
             ),
           ],
         ),
@@ -244,7 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SettingsDocumentSection(
               title: 'Stored data',
               body:
-                  'Authenticator stores your accounts, passwords, PIN verifier, and preferences locally using encrypted repositories and secure storage where applicable.',
+                  'Authenticator stores your accounts, passwords, PIN verifier, and preferences locally using encrypted repositories and secure storage where applicable. If you enable Sync, the vault is also uploaded to your private iCloud database.',
             ),
             SettingsDocumentSection(
               title: 'Clipboard behavior',
@@ -252,9 +251,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Copied OTP codes, setup keys, usernames, and passwords use automatic clipboard clearing based on the timeouts you choose in App security.',
             ),
             SettingsDocumentSection(
-              title: 'Backup handling',
+              title: 'Cloud sync handling',
               body:
-                  'When you create a backup, the exported text is protected with your passphrase before it leaves the app. Keep that passphrase private.',
+                  'When you use Sync, the app uploads the current vault snapshot to your private CloudKit database and can later restore that snapshot to another signed-in Apple device.',
             ),
           ],
         ),
@@ -381,7 +380,7 @@ class _VaultOverviewCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Keep $accountCount accounts and $passwordEntryCount password entries protected with encrypted backups.',
+              'Keep $accountCount accounts and $passwordEntryCount password entries available across your Apple devices with iCloud sync.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(
                   context,
@@ -550,8 +549,8 @@ class _HowToUseScreen extends StatelessWidget {
       'Open App security in Settings whenever you need to create a PIN, verify it, or replace it with a new one.',
     ),
     _GuideTopic(
-      'Create a backup',
-      'Open Sync in Settings, choose a passphrase, and store the encrypted backup text somewhere you trust.',
+      'Use iCloud sync',
+      'Open Sync in Settings to upload the current vault to iCloud or download the latest vault stored in your private CloudKit database.',
     ),
   ];
 

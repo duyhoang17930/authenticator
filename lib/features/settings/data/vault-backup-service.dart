@@ -4,11 +4,10 @@ import 'dart:typed_data';
 
 import 'package:authenticator/core/security/pin-verifier-service.dart';
 import 'package:authenticator/core/security/secure-storage-service.dart';
-import 'package:authenticator/data/models/authenticator-account-draft.dart';
-import 'package:authenticator/data/models/password-entry-draft.dart';
 import 'package:authenticator/features/authenticator/data/authenticator-repository.dart';
 import 'package:authenticator/features/onboarding/data/onboarding-local-store.dart';
 import 'package:authenticator/features/passwords/data/password-repository.dart';
+import 'package:authenticator/features/settings/data/vault_snapshot_service.dart';
 import 'package:authenticator/features/settings/settings-local-store.dart';
 import 'package:cryptography/cryptography.dart';
 
@@ -19,23 +18,23 @@ class VaultBackupService {
     SettingsLocalStore? settingsStore,
     OnboardingLocalStore? onboardingStore,
     PinVerifierService? pinVerifierService,
-  }) : _authenticatorRepository =
-           authenticatorRepository ?? LocalAuthenticatorRepository(),
-       _passwordRepository = passwordRepository ?? LocalPasswordRepository(),
-       _settingsStore = settingsStore ?? SettingsLocalStore(),
-       _onboardingStore = onboardingStore ?? OnboardingLocalStore(),
-       _pinVerifierService =
-           pinVerifierService ??
-           PinVerifierService(const FlutterSecureStorageService());
+    VaultSnapshotService? snapshotService,
+  }) : _snapshotService =
+           snapshotService ??
+           VaultSnapshotService(
+             authenticatorRepository: authenticatorRepository,
+             passwordRepository: passwordRepository,
+             settingsStore: settingsStore,
+             onboardingStore: onboardingStore,
+             pinVerifierService:
+                 pinVerifierService ??
+                 PinVerifierService(const FlutterSecureStorageService()),
+           );
 
   static const _backupVersion = 1;
   static const _pbkdf2Iterations = 120000;
 
-  final AuthenticatorRepository _authenticatorRepository;
-  final PasswordRepository _passwordRepository;
-  final SettingsLocalStore _settingsStore;
-  final OnboardingLocalStore _onboardingStore;
-  final PinVerifierService _pinVerifierService;
+  final VaultSnapshotService _snapshotService;
 
   Cipher get _cipher => AesGcm.with256bits();
 
@@ -53,23 +52,7 @@ class VaultBackupService {
       );
     }
 
-    final accounts = await _authenticatorRepository.getAccounts();
-    final passwordEntries = await _passwordRepository.getEntries();
-    final settings = await _settingsStore.getSnapshot();
-    final biometricsEnabled = await _onboardingStore.isBiometricsEnabled();
-    final pinSnapshot = await _pinVerifierService.getSnapshot();
-
-    final payload = jsonEncode({
-      'version': _backupVersion,
-      'exportedAt': DateTime.now().toUtc().toIso8601String(),
-      'accounts': accounts.map((account) => account.toJson()).toList(),
-      'passwordEntries': passwordEntries
-          .map((entry) => entry.toJson())
-          .toList(),
-      'settings': settings.toJson(),
-      'biometricsEnabled': biometricsEnabled,
-      'pin': pinSnapshot?.toJson(),
-    });
+    final payload = await _snapshotService.exportSnapshotJson();
 
     final salt = _randomBytes(16);
     final nonce = _randomBytes(12);
@@ -121,49 +104,14 @@ class VaultBackupService {
         SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
         secretKey: secretKey,
       );
-      final payload = Map<String, dynamic>.from(
-        jsonDecode(utf8.decode(decrypted)) as Map,
-      );
-
-      final accounts = (payload['accounts'] as List<dynamic>? ?? const [])
-          .map(
-            (item) => AuthenticatorAccountDraft.fromJson(
-              Map<String, dynamic>.from(item as Map),
-            ),
-          )
-          .toList();
-      final passwordEntries =
-          (payload['passwordEntries'] as List<dynamic>? ?? const [])
-              .map(
-                (item) => PasswordEntryDraft.fromJson(
-                  Map<String, dynamic>.from(item as Map),
-                ),
-              )
-              .toList();
-      final settings = SettingsSnapshot.fromJson(
-        Map<String, dynamic>.from(payload['settings'] as Map? ?? const {}),
-      );
-      final biometricsEnabled = payload['biometricsEnabled'] as bool? ?? false;
-      final pinPayload = payload['pin'] as Map?;
-      final pinSnapshot = pinPayload == null
-          ? null
-          : PinVerifierSnapshot.fromJson(Map<String, dynamic>.from(pinPayload));
-
-      await _authenticatorRepository.saveAccounts(accounts);
-      await _passwordRepository.saveEntries(passwordEntries);
-      await _settingsStore.restoreSnapshot(settings);
-      await _onboardingStore.setBiometricsEnabled(biometricsEnabled);
-      await _pinVerifierService.restoreSnapshot(pinSnapshot);
-
-      return VaultRestoreResult(
-        restoredAccountCount: accounts.length,
-        restoredPasswordCount: passwordEntries.length,
-        settings: settings,
-      );
+      final payload = utf8.decode(decrypted);
+      return _snapshotService.restoreSnapshotJson(payload);
     } on SecretBoxAuthenticationError {
       throw const VaultBackupException('The backup passphrase is incorrect.');
     } on FormatException {
       throw const VaultBackupException('This backup is not valid JSON.');
+    } on VaultSnapshotException catch (error) {
+      throw VaultBackupException(error.message);
     } on VaultBackupException {
       rethrow;
     } catch (_) {
@@ -183,18 +131,6 @@ class VaultBackupService {
       List<int>.generate(length, (_) => random.nextInt(256)),
     );
   }
-}
-
-class VaultRestoreResult {
-  const VaultRestoreResult({
-    required this.restoredAccountCount,
-    required this.restoredPasswordCount,
-    required this.settings,
-  });
-
-  final int restoredAccountCount;
-  final int restoredPasswordCount;
-  final SettingsSnapshot settings;
 }
 
 class VaultBackupException implements Exception {

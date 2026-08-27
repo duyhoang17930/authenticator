@@ -1,9 +1,7 @@
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
-import 'package:authenticator/core/security/clipboard-security-service.dart';
-import 'package:authenticator/features/settings/data/vault-backup-service.dart';
+import 'package:authenticator/features/settings/data/icloud_sync_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   const BackupRestoreScreen({
@@ -24,33 +22,20 @@ class BackupRestoreScreen extends StatefulWidget {
 }
 
 class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
-  final VaultBackupService _backupService = VaultBackupService();
-  final TextEditingController _exportPassphraseController =
-      TextEditingController();
-  final TextEditingController _exportConfirmController =
-      TextEditingController();
-  final TextEditingController _restorePassphraseController =
-      TextEditingController();
-  final TextEditingController _restoreBackupController =
-      TextEditingController();
+  final ICloudSyncService _syncService = ICloudSyncService();
 
-  String? _generatedBackup;
-  bool _isExporting = false;
-  bool _isRestoring = false;
+  late Future<ICloudSyncStatus> _statusFuture;
+  bool _isUploading = false;
+  bool _isDownloading = false;
 
   @override
-  void dispose() {
-    _exportPassphraseController.dispose();
-    _exportConfirmController.dispose();
-    _restorePassphraseController.dispose();
-    _restoreBackupController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _statusFuture = _syncService.getStatus();
   }
 
   @override
   Widget build(BuildContext context) {
-    final themeColors = context.appThemeColors;
-
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
@@ -65,114 +50,88 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Encrypted backup',
-                    style: Theme.of(context).textTheme.displayLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'Create a passphrase-protected vault backup or restore one on this device.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  _SummaryCard(
-                    accountCount: widget.accountCount,
-                    passwordEntryCount: widget.passwordEntryCount,
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  _SectionCard(
-                    title: 'Create backup',
+              child: FutureBuilder<ICloudSyncStatus>(
+                future: _statusFuture,
+                builder: (context, snapshot) {
+                  final status = snapshot.data;
+                  final isLoading =
+                      snapshot.connectionState != ConnectionState.done &&
+                      status == null;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextField(
-                        controller: _exportPassphraseController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Passphrase',
-                          hintText: 'Use at least 8 characters',
-                        ),
+                      Text(
+                        'iCloud sync',
+                        style: Theme.of(context).textTheme.displayLarge,
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      TextField(
-                        controller: _exportConfirmController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Confirm passphrase',
-                        ),
+                      Text(
+                        'Sync this vault with your private iCloud storage using CloudKit on supported Apple devices.',
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: _isExporting ? null : _createBackup,
-                          child: Text(
-                            _isExporting
-                                ? 'Creating backup...'
-                                : 'Create backup',
-                          ),
-                        ),
+                      const SizedBox(height: AppSpacing.xl),
+                      _SummaryCard(
+                        accountCount: widget.accountCount,
+                        passwordEntryCount: widget.passwordEntryCount,
                       ),
-                      if (_generatedBackup != null) ...[
-                        const SizedBox(height: AppSpacing.lg),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: themeColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: SelectableText(_generatedBackup!),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton(
-                            onPressed: _copyBackup,
-                            child: const Text('Copy backup'),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  _SectionCard(
-                    title: 'Restore backup',
-                    children: [
-                      TextField(
-                        controller: _restoreBackupController,
-                        maxLines: 8,
-                        minLines: 5,
-                        decoration: const InputDecoration(
-                          labelText: 'Backup',
-                          alignLabelWithHint: true,
-                        ),
+                      const SizedBox(height: AppSpacing.xl),
+                      _ICloudStatusCard(
+                        status: status,
+                        isLoading: isLoading,
+                        onRefresh: _refreshStatus,
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      TextField(
-                        controller: _restorePassphraseController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Passphrase',
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: _isRestoring ? null : _restoreBackup,
-                          child: Text(
-                            _isRestoring
-                                ? 'Restoring backup...'
-                                : 'Restore backup',
+                      const SizedBox(height: AppSpacing.xl),
+                      _SectionCard(
+                        title: 'Upload current vault',
+                        children: [
+                          Text(
+                            'Save the vault currently on this device to your private iCloud database. The newest upload replaces the previous cloud copy.',
+                            style: Theme.of(context).textTheme.bodyMedium,
                           ),
-                        ),
+                          const SizedBox(height: AppSpacing.lg),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: _canUpload(status)
+                                  ? _uploadCurrentVault
+                                  : null,
+                              child: Text(
+                                _isUploading
+                                    ? 'Uploading...'
+                                    : 'Upload to iCloud',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      _SectionCard(
+                        title: 'Download latest vault',
+                        children: [
+                          Text(
+                            'Replace the vault on this device with the latest copy stored in iCloud.',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: _canDownload(status)
+                                  ? _downloadLatestVault
+                                  : null,
+                              child: Text(
+                                _isDownloading
+                                    ? 'Downloading...'
+                                    : 'Download from iCloud',
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),
@@ -181,67 +140,84 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     );
   }
 
-  Future<void> _createBackup() async {
-    final passphrase = _exportPassphraseController.text.trim();
-    final confirmPassphrase = _exportConfirmController.text.trim();
-    if (passphrase.length < 8) {
-      _showMessage('Use a passphrase with at least 8 characters.');
-      return;
-    }
-    if (passphrase != confirmPassphrase) {
-      _showMessage('The passphrases do not match.');
-      return;
-    }
+  bool _canUpload(ICloudSyncStatus? status) {
+    return !_isUploading && !_isDownloading && (status?.isAvailable ?? false);
+  }
 
-    setState(() => _isExporting = true);
+  bool _canDownload(ICloudSyncStatus? status) {
+    return !_isUploading &&
+        !_isDownloading &&
+        (status?.isAvailable ?? false) &&
+        (status?.hasRemoteSnapshot ?? false);
+  }
+
+  Future<void> _refreshStatus() async {
+    setState(() {
+      _statusFuture = _syncService.getStatus();
+    });
+  }
+
+  Future<void> _uploadCurrentVault() async {
+    setState(() => _isUploading = true);
     try {
-      final backup = await _backupService.exportBackup(passphrase: passphrase);
+      final status = await _syncService.pushCurrentVault();
       if (!mounted) return;
-      setState(() => _generatedBackup = backup);
-      _showMessage('Encrypted backup created.');
-    } on VaultBackupException catch (error) {
+
+      setState(() {
+        _statusFuture = Future<ICloudSyncStatus>.value(status);
+      });
+      _showMessage('Vault uploaded to iCloud.');
+    } on ICloudSyncException catch (error) {
       _showMessage(error.message);
     } finally {
       if (mounted) {
-        setState(() => _isExporting = false);
+        setState(() => _isUploading = false);
       }
     }
   }
 
-  Future<void> _copyBackup() async {
-    final backup = _generatedBackup;
-    if (backup == null) return;
-
-    await ClipboardSecurityService.instance.copyText(
-      backup,
-      slot: ClipboardClearSlot.password,
-      clearAfter: const Duration(minutes: 1),
+  Future<void> _downloadLatestVault() async {
+    final shouldReplace = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Replace this device vault?'),
+          content: const Text(
+            'Downloading from iCloud will overwrite the accounts, passwords, PIN state, and settings currently stored on this device.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Replace'),
+            ),
+          ],
+        );
+      },
     );
-    await HapticFeedback.selectionClick();
-    if (!mounted) return;
+    if (shouldReplace != true) return;
 
-    _showMessage('Backup copied.');
-  }
-
-  Future<void> _restoreBackup() async {
-    setState(() => _isRestoring = true);
+    setState(() => _isDownloading = true);
     try {
-      final result = await _backupService.restoreBackup(
-        backupCode: _restoreBackupController.text,
-        passphrase: _restorePassphraseController.text,
-      );
-      await widget.onThemeModeRestored(result.settings.themeMode);
+      final result = await _syncService.pullLatestVault();
+      await widget.onThemeModeRestored(result.restoreResult.settings.themeMode);
       await widget.onVaultRestored();
       if (!mounted) return;
 
+      setState(() {
+        _statusFuture = Future<ICloudSyncStatus>.value(result.status);
+      });
       _showMessage(
-        'Restored ${result.restoredAccountCount} accounts and ${result.restoredPasswordCount} passwords.',
+        'Downloaded ${result.restoreResult.restoredAccountCount} accounts and ${result.restoreResult.restoredPasswordCount} passwords from iCloud.',
       );
-    } on VaultBackupException catch (error) {
+    } on ICloudSyncException catch (error) {
       _showMessage(error.message);
     } finally {
       if (mounted) {
-        setState(() => _isRestoring = false);
+        setState(() => _isDownloading = false);
       }
     }
   }
@@ -252,6 +228,130 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _ICloudStatusCard extends StatelessWidget {
+  const _ICloudStatusCard({
+    required this.status,
+    required this.isLoading,
+    required this.onRefresh,
+  });
+
+  final ICloudSyncStatus? status;
+  final bool isLoading;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: themeColors.surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Cloud status',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  onPressed: isLoading ? null : onRefresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            ),
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(minHeight: 3),
+              )
+            else ...[
+              Text(
+                _headline(status),
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _details(status),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _headline(ICloudSyncStatus? status) {
+    if (status == null) {
+      return 'Could not load iCloud status.';
+    }
+
+    return switch (status.accountStatus) {
+      ICloudAccountStatus.available =>
+        status.hasRemoteSnapshot
+            ? 'iCloud sync is available.'
+            : 'iCloud is connected, but no cloud vault exists yet.',
+      ICloudAccountStatus.noAccount => 'Sign in to iCloud on this device.',
+      ICloudAccountStatus.restricted =>
+        'iCloud access is restricted on this device.',
+      ICloudAccountStatus.temporarilyUnavailable =>
+        'iCloud is temporarily unavailable.',
+      ICloudAccountStatus.couldNotDetermine =>
+        'Could not determine the iCloud account status.',
+      ICloudAccountStatus.unsupported =>
+        'iCloud sync is not supported on this platform.',
+    };
+  }
+
+  String _details(ICloudSyncStatus? status) {
+    if (status == null) {
+      return 'Try refreshing again.';
+    }
+
+    if (!status.isAvailable) {
+      return switch (status.accountStatus) {
+        ICloudAccountStatus.noAccount =>
+          'CloudKit private database access requires an iCloud account signed in on the device.',
+        ICloudAccountStatus.restricted =>
+          'Parental Controls or device management is blocking iCloud account access.',
+        ICloudAccountStatus.temporarilyUnavailable =>
+          'Try again after iCloud finishes becoming available on this device.',
+        ICloudAccountStatus.couldNotDetermine =>
+          'The app could not confirm CloudKit access right now.',
+        ICloudAccountStatus.unsupported =>
+          'This app build only supports CloudKit sync on iPhone and iPad.',
+        ICloudAccountStatus.available => '',
+      };
+    }
+
+    final modifiedAt = status.remoteModifiedAt == null
+        ? 'No upload yet'
+        : _formatDateTime(status.remoteModifiedAt!);
+    final deviceName = status.deviceName;
+    final source = deviceName == null || deviceName.isEmpty
+        ? modifiedAt
+        : '$modifiedAt from $deviceName';
+    return 'Latest cloud vault: $source';
+  }
+
+  String _formatDateTime(DateTime value) {
+    final local = value.toLocal();
+    final month = local.month.toString().padLeft(2, '0');
+    final day = local.day.toString().padLeft(2, '0');
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '${local.year}-$month-$day $hour:$minute';
   }
 }
 
