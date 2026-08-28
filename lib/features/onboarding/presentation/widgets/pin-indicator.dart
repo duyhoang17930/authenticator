@@ -1,5 +1,4 @@
 import 'package:authenticator/core/constants/app_colors.dart';
-import 'package:authenticator/core/constants/app_radius.dart';
 import 'package:flutter/material.dart';
 
 class PinIndicator extends StatelessWidget {
@@ -10,39 +9,40 @@ class PinIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 24,
-            offset: Offset(0, 8),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(6, (index) {
+        final isFilled = index < length;
+        final isError = hasError;
+
+        final dotColor = isError
+            ? AppColors.red
+            : isFilled
+                ? AppColors.bluePrimary
+                : AppColors.surfaceMuted;
+
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.symmetric(horizontal: 7),
+          width: isFilled ? 16 : 14,
+          height: isFilled ? 16 : 14,
+          decoration: BoxDecoration(
+            color: dotColor,
+            shape: BoxShape.circle,
+            boxShadow: isFilled && !isError
+                ? [
+                    BoxShadow(
+                      color: AppColors.bluePrimary.withValues(alpha: 0.35),
+                      blurRadius: 8,
+                      spreadRadius: 0,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : const [],
           ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(6, (index) {
-          final isFilled = index < length;
-          return Padding(
-            padding: EdgeInsets.only(right: index == 5 ? 0 : 12),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: isFilled
-                    ? (hasError ? AppColors.red : AppColors.textPrimary)
-                    : AppColors.surfaceMuted,
-                shape: BoxShape.circle,
-              ),
-            ),
-          );
-        }),
-      ),
+        );
+      }),
     );
   }
 }

@@ -15,6 +15,7 @@ class AuthenticatorAccount {
     required this.updatedAt,
     required this.sortIndex,
     this.iconKey,
+    this.backupCodes = '',
   });
 
   final String id;
@@ -25,6 +26,7 @@ class AuthenticatorAccount {
   final int digits;
   final int period;
   final String? iconKey;
+  final String backupCodes;
   final DateTime createdAt;
   final DateTime updatedAt;
   final int sortIndex;
@@ -39,6 +41,7 @@ class AuthenticatorAccount {
       'digits': digits,
       'period': period,
       'iconKey': iconKey,
+      'backupCodes': backupCodes,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'sortIndex': sortIndex,
@@ -55,6 +58,7 @@ class AuthenticatorAccount {
       digits: json['digits'] as int,
       period: json['period'] as int,
       iconKey: json['iconKey'] as String?,
+      backupCodes: (json['backupCodes'] as String?) ?? '',
       createdAt: DateTime.parse(json['createdAt'] as String).toUtc(),
       updatedAt: DateTime.parse(json['updatedAt'] as String).toUtc(),
       sortIndex: json['sortIndex'] as int,
