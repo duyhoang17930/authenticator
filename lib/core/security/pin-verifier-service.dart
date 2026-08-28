@@ -73,10 +73,14 @@ class PinVerifierService {
     final salt = await _secureStorage.read(_pinSaltKey);
     if (hash == null || salt == null) return null;
 
-    return _StoredPinVerifier(
-      hash: Uint8List.fromList(base64Decode(hash)),
-      salt: Uint8List.fromList(base64Decode(salt)),
-    );
+    try {
+      return _StoredPinVerifier(
+        hash: Uint8List.fromList(base64Decode(hash)),
+        salt: Uint8List.fromList(base64Decode(salt)),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<Uint8List> _derivePin(String pin, Uint8List salt) async {

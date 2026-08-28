@@ -68,6 +68,7 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         title: Text(widget.isEditing ? 'Edit password' : 'Add password'),
       ),

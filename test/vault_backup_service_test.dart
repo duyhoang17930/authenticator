@@ -172,6 +172,11 @@ class _MemorySecureStorage implements SecureStorageService {
   }
 
   @override
+  Future<void> deleteAll() async {
+    _values.clear();
+  }
+
+  @override
   Future<String?> read(String key) async {
     return _values[key];
   }

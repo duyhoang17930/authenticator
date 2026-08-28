@@ -153,19 +153,18 @@ class _AuthenticatorEmptyStateScreenState
         account.accountName.toLowerCase().contains(query);
   }
 
-  Future<void> _showAddAccountSheet() {
-    return showAddAuthenticatorAccountSheet(
+  Future<void> _showAddAccountSheet() async {
+    await showAddAuthenticatorAccountSheet(
       context,
       onScanQrCode: _openQrScanner,
-      onManualSetup: _openManualSetup,
+      onManualSetup: () => _openManualSetup(),
     );
   }
 
   Future<void> _openQrScanner() async {
-    final savedDraft = await Navigator.of(context)
-        .push<AuthenticatorAccountDraft>(
-          MaterialPageRoute(builder: (_) => const QrAuthenticatorScanScreen()),
-        );
+    final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
+      MaterialPageRoute(builder: (_) => const QrAuthenticatorScanScreen()),
+    );
     if (!mounted || savedDraft == null) return;
 
     widget.onAccountAdded(savedDraft);

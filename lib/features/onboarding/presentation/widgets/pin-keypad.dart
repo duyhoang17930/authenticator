@@ -14,10 +14,11 @@ class PinKeypad extends StatelessWidget {
   final VoidCallback onBackspace;
   final bool enabled;
 
+  static const _buttonSize = 76.0;
+  static const _gap = 16.0;
+
   @override
   Widget build(BuildContext context) {
-    final themeColors = context.appThemeColors;
-
     const rows = [
       ['1', '2', '3'],
       ['4', '5', '6'],
@@ -25,34 +26,46 @@ class PinKeypad extends StatelessWidget {
     ];
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         for (final row in rows) ...[
-          _PinKeypadRow(
-            children: row
-                .map(
-                  (digit) => _PinDigitButton(
-                    label: digit,
-                    enabled: enabled,
-                    onTap: () => onDigit(digit),
-                  ),
-                )
-                .toList(),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < row.length; i++) ...[
+                _DigitButton(
+                  label: row[i],
+                  enabled: enabled,
+                  size: _buttonSize,
+                  onTap: () => onDigit(row[i]),
+                ),
+                if (i < row.length - 1) const SizedBox(width: _gap),
+              ],
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: _gap),
         ],
-        _PinKeypadRow(
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(width: 88, height: 58),
-            _PinDigitButton(
+            const SizedBox(width: _buttonSize, height: _buttonSize),
+            const SizedBox(width: _gap),
+            _DigitButton(
               label: '0',
               enabled: enabled,
+              size: _buttonSize,
               onTap: () => onDigit('0'),
             ),
-            IconButton(
-              onPressed: enabled ? onBackspace : null,
-              icon: const Icon(Icons.backspace_outlined),
-              iconSize: 24,
-              color: themeColors.textPrimary,
+            const SizedBox(width: _gap),
+            SizedBox(
+              width: _buttonSize,
+              height: _buttonSize,
+              child: Center(
+                child: _BackspaceButton(
+                  enabled: enabled,
+                  onTap: onBackspace,
+                ),
+              ),
             ),
           ],
         ),
@@ -61,34 +74,17 @@ class PinKeypad extends StatelessWidget {
   }
 }
 
-class _PinKeypadRow extends StatelessWidget {
-  const _PinKeypadRow({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          children[i],
-          if (i != children.length - 1) const SizedBox(width: 12),
-        ],
-      ],
-    );
-  }
-}
-
-class _PinDigitButton extends StatelessWidget {
-  const _PinDigitButton({
+class _DigitButton extends StatelessWidget {
+  const _DigitButton({
     required this.label,
     required this.enabled,
+    required this.size,
     required this.onTap,
   });
 
   final String label;
   final bool enabled;
+  final double size;
   final VoidCallback onTap;
 
   @override
@@ -96,23 +92,62 @@ class _PinDigitButton extends StatelessWidget {
     final themeColors = context.appThemeColors;
 
     return SizedBox(
-      width: 88,
-      height: 58,
-      child: FilledButton(
-        onPressed: enabled ? onTap : null,
-        style: FilledButton.styleFrom(
-          elevation: 0,
-          backgroundColor: themeColors.surface,
-          disabledBackgroundColor: themeColors.surface,
-          foregroundColor: themeColors.textPrimary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.medium),
-          ),
-          shadowColor: const Color(0x0A000000),
+      width: size,
+      height: size,
+      child: Material(
+        color: themeColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
         ),
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 28),
+        child: InkWell(
+          customBorder: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          onTap: enabled ? onTap : null,
+          child: Center(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+                color: enabled
+                    ? themeColors.textPrimary
+                    : themeColors.textMuted,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BackspaceButton extends StatelessWidget {
+  const _BackspaceButton({required this.enabled, required this.onTap});
+
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final themeColors = context.appThemeColors;
+
+    return Material(
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: InkWell(
+        customBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Icon(
+            Icons.backspace_outlined,
+            size: 24,
+            color: enabled ? themeColors.textPrimary : themeColors.textMuted,
+          ),
         ),
       ),
     );

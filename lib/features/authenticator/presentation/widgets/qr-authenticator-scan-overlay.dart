@@ -10,6 +10,7 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
     required this.scanWindow,
     required this.onPickPhoto,
     required this.onPickFile,
+    required this.onManualEntry,
     super.key,
     this.isImporting = false,
     this.message,
@@ -19,6 +20,7 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
   final Rect scanWindow;
   final Future<void> Function() onPickPhoto;
   final Future<void> Function() onPickFile;
+  final VoidCallback onManualEntry;
   final bool isImporting;
   final String? message;
 
@@ -39,7 +41,7 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
         Positioned(
           left: AppSpacing.lg,
           right: AppSpacing.lg,
-          bottom: AppSpacing.xxl,
+          top: scanWindow.top - 100,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -49,7 +51,7 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
                   accentColor: AppColors.red,
                   text: message!,
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm),
               ],
               const _OverlayNotice(
                 icon: Icons.qr_code_2_rounded,
@@ -57,29 +59,50 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
                 text:
                     'Scan an otpauth QR code or import one from a photo or file.',
               ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: _OverlayActionButton(
-                      icon: Icons.photo_library_outlined,
-                      label: 'Photo',
-                      isBusy: isImporting,
-                      onPressed: isImporting ? null : onPickPhoto,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: _OverlayActionButton(
-                      icon: Icons.attach_file_rounded,
-                      label: 'File',
-                      isBusy: isImporting,
-                      onPressed: isImporting ? null : onPickFile,
-                    ),
-                  ),
-                ],
-              ),
             ],
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Container(
+            color: AppColors.surface,
+            padding: EdgeInsets.only(
+              top: 24,
+              bottom: MediaQuery.paddingOf(context).bottom + 24,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _BottomActionButton(
+                  icon: Icons.photo_library_outlined,
+                  label: 'Photo',
+                  isBusy: isImporting,
+                  onTap: isImporting
+                      ? null
+                      : () {
+                          onPickPhoto();
+                        },
+                ),
+                _BottomActionButton(
+                  icon: Icons.edit_outlined,
+                  label: 'Enter manually',
+                  onTap: isImporting ? null : onManualEntry,
+                ),
+                _BottomActionButton(
+                  icon: Icons.insert_drive_file_outlined,
+                  label: 'File',
+                  isBusy: isImporting,
+                  onTap: isImporting
+                      ? null
+                      : () {
+                          onPickFile();
+                        },
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -87,54 +110,66 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
   }
 }
 
-class _OverlayActionButton extends StatelessWidget {
-  const _OverlayActionButton({
+class _BottomActionButton extends StatelessWidget {
+  const _BottomActionButton({
     required this.icon,
     required this.label,
-    required this.onPressed,
+    this.onTap,
     this.isBusy = false,
   });
 
   final IconData icon;
   final String label;
-  final Future<void> Function()? onPressed;
+  final VoidCallback? onTap;
   final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed == null
-          ? null
-          : () async {
-              await onPressed!();
-            },
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.white,
-        side: BorderSide(color: AppColors.white.withValues(alpha: 0.4)),
-        backgroundColor: const Color(0x33111111),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.medium),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (isBusy) ...[
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
+    final isEnabled = onTap != null;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Opacity(
+        opacity: isEnabled ? 1 : 0.5,
+        child: SizedBox(
+          width: 88,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.separator, width: 1.5),
+                  color: AppColors.surface,
+                ),
+                child: isBusy
+                    ? const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.orange,
+                          ),
+                        ),
+                      )
+                    : Icon(icon, color: AppColors.orange, size: 28),
               ),
-            ),
-          ] else ...[
-            Icon(icon, size: 18),
-          ],
-          const SizedBox(width: AppSpacing.sm),
-          Text(label),
-        ],
+              const SizedBox(height: 12),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

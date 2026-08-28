@@ -30,6 +30,7 @@ class AuthenticatorAccountDraft {
     this.digits = 6,
     this.period = 30,
     this.iconKey,
+    this.backupCodes = '',
   });
 
   final String? id;
@@ -40,6 +41,7 @@ class AuthenticatorAccountDraft {
   final int digits;
   final int period;
   final String? iconKey;
+  final String backupCodes;
 
   String get normalizedSecret =>
       secret.replaceAll(RegExp(r'\s+'), '').toUpperCase();
@@ -81,6 +83,7 @@ class AuthenticatorAccountDraft {
     int? digits,
     int? period,
     String? iconKey,
+    String? backupCodes,
   }) {
     return AuthenticatorAccountDraft(
       id: id ?? this.id,
@@ -91,6 +94,7 @@ class AuthenticatorAccountDraft {
       digits: digits ?? this.digits,
       period: period ?? this.period,
       iconKey: iconKey ?? this.iconKey,
+      backupCodes: backupCodes ?? this.backupCodes,
     );
   }
 }

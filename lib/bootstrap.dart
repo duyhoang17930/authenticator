@@ -1,3 +1,4 @@
+import 'package:authenticator/core/security/biometric-auth-service.dart';
 import 'package:authenticator/core/security/pin-verifier-service.dart';
 import 'package:authenticator/core/security/secure-storage-service.dart';
 import 'package:authenticator/core/widgets/security_illustration.dart';
@@ -7,6 +8,7 @@ import 'package:authenticator/features/onboarding/data/onboarding-local-store.da
 import 'package:authenticator/features/onboarding/presentation/onboarding-flow-screen.dart';
 import 'package:authenticator/features/settings/settings-local-store.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AppBootstrap extends StatefulWidget {
   const AppBootstrap({
@@ -28,9 +30,11 @@ class _AppBootstrapState extends State<AppBootstrap>
   final PinVerifierService _pinVerifierService = PinVerifierService(
     const FlutterSecureStorageService(),
   );
+  final BiometricAuthService _biometricAuthService = BiometricAuthService();
   final SettingsLocalStore _settingsStore = SettingsLocalStore();
 
   _BootstrapState _bootstrapState = _BootstrapState.loading;
+  bool _biometricsEnabled = false;
   DateTime? _backgroundedAt;
 
   @override
@@ -73,7 +77,10 @@ class _AppBootstrapState extends State<AppBootstrap>
       ),
       _BootstrapState.locked => AppLockScreen(
         pinVerifierService: _pinVerifierService,
+        biometricAuthService: _biometricAuthService,
+        biometricsEnabled: _biometricsEnabled,
         onUnlocked: _unlock,
+        onStartOver: _startOver,
       ),
       _BootstrapState.onboarding => OnboardingFlowScreen(
         onFinished: _completeOnboarding,
@@ -101,6 +108,7 @@ class _AppBootstrapState extends State<AppBootstrap>
 
     if (!mounted) return;
     setState(() {
+      _biometricsEnabled = biometricsEnabled;
       _bootstrapState = pin != null && pin.isNotEmpty
           ? _BootstrapState.locked
           : _BootstrapState.home;
@@ -116,6 +124,7 @@ class _AppBootstrapState extends State<AppBootstrap>
 
     final hasPin = await _pinVerifierService.hasPin();
     if (hasPin) {
+      _biometricsEnabled = await _onboardingStore.isBiometricsEnabled();
       return _BootstrapState.locked;
     }
 
@@ -136,6 +145,7 @@ class _AppBootstrapState extends State<AppBootstrap>
     final elapsed = DateTime.now().difference(backgroundedAt);
     if (elapsed < autoLockTimeout || !mounted) return;
 
+    _biometricsEnabled = await _onboardingStore.isBiometricsEnabled();
     setState(() {
       _bootstrapState = _BootstrapState.locked;
     });
@@ -146,6 +156,34 @@ class _AppBootstrapState extends State<AppBootstrap>
       _backgroundedAt = null;
       _bootstrapState = _BootstrapState.home;
     });
+  }
+
+  Future<void> _startOver() async {
+    // Show loading state while wiping data
+    setState(() {
+      _bootstrapState = _BootstrapState.loading;
+    });
+
+    try {
+      // Wipe SharedPreferences (settings, onboarding state, accounts metadata)
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+
+      // Wipe secure storage (PIN, encryption keys, secrets)
+      const secureStorage = FlutterSecureStorageService();
+      await secureStorage.deleteAll();
+
+      // Small delay for better UX
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _backgroundedAt = null;
+          _biometricsEnabled = false;
+          _bootstrapState = _BootstrapState.onboarding;
+        });
+      }
+    }
   }
 }
 

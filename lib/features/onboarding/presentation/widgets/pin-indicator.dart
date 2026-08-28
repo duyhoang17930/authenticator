@@ -29,17 +29,31 @@ class PinIndicator extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: List.generate(6, (index) {
           final isFilled = index < length;
+          final dotColor = hasError
+              ? AppColors.red
+              : isFilled
+              ? AppColors.bluePrimary
+              : themeColors.surfaceMuted;
+
           return Padding(
             padding: EdgeInsets.only(right: index == 5 ? 0 : 12),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: 14,
-              height: 14,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              width: isFilled ? 16 : 14,
+              height: isFilled ? 16 : 14,
               decoration: BoxDecoration(
-                color: isFilled
-                    ? (hasError ? AppColors.red : themeColors.textPrimary)
-                    : themeColors.surfaceMuted,
+                color: dotColor,
                 shape: BoxShape.circle,
+                boxShadow: isFilled && !hasError
+                    ? [
+                        BoxShadow(
+                          color: AppColors.bluePrimary.withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : const [],
               ),
             ),
           );

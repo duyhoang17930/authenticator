@@ -105,8 +105,10 @@ abstract final class AppTheme {
       extensions: <ThemeExtension<dynamic>>[themeColors],
       appBarTheme: AppBarTheme(
         backgroundColor: scaffoldBackgroundColor,
-        foregroundColor: displayColor,
+        foregroundColor: titleColor,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
       ),
       dialogTheme: DialogThemeData(backgroundColor: themeColors.surface),
       popupMenuTheme: PopupMenuThemeData(color: themeColors.surface),

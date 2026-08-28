@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/authenticator-account-preview-screen.dart';
+import 'package:authenticator/features/authenticator/presentation/manual-authenticator-entry-screen.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/qr-authenticator-scan-overlay.dart';
+import 'package:authenticator/features/help/presentation/help_screen.dart';
 import 'package:authenticator/services/otpauth-parser.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -40,10 +42,19 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: AppColors.white,
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
         title: const Text('Scan QR code'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const HelpScreen()),
+              );
+            },
+          ),
           ValueListenableBuilder<MobileScannerState>(
             valueListenable: _controller,
             builder: (context, value, _) {
@@ -71,15 +82,15 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
             errorBuilder: (context, error) => _ScannerErrorView(
               message: error.errorDetails?.message ?? error.errorCode.message,
             ),
-            overlayBuilder: (context, constraints) =>
-                QrAuthenticatorScanOverlay(
-                  controller: _controller,
-                  scanWindow: scanWindow,
-                  message: _scanFeedback,
-                  isImporting: _isImporting,
-                  onPickPhoto: _pickPhoto,
-                  onPickFile: _pickFile,
-                ),
+            overlayBuilder: (context, constraints) => QrAuthenticatorScanOverlay(
+              controller: _controller,
+              scanWindow: scanWindow,
+              message: _scanFeedback,
+              isImporting: _isImporting,
+              onPickPhoto: _pickPhoto,
+              onPickFile: _pickFile,
+              onManualEntry: _openManualSetup,
+            ),
           );
         },
       ),
@@ -240,6 +251,25 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
       _showMessage(message);
       await _resumeScanner();
     }
+  }
+
+  Future<void> _openManualSetup() async {
+    await _controller.stop();
+    if (!mounted) return;
+
+    final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
+      MaterialPageRoute(
+        builder: (_) => const ManualAuthenticatorEntryScreen(),
+      ),
+    );
+    if (!mounted) return;
+
+    if (savedDraft != null) {
+      Navigator.of(context).pop(savedDraft);
+      return;
+    }
+
+    await _resumeScanner();
   }
 
   Future<void> _resumeScanner() async {
