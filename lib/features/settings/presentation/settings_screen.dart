@@ -6,6 +6,7 @@ import 'package:authenticator/features/onboarding/data/onboarding-local-store.da
 import 'package:authenticator/features/settings/presentation/app-icon-selection-screen.dart';
 import 'package:authenticator/features/settings/presentation/backup-restore-screen.dart';
 import 'package:authenticator/features/settings/presentation/change-pin-screen.dart';
+import 'package:authenticator/features/settings/presentation/how_to_use_screen.dart';
 import 'package:authenticator/features/settings/presentation/settings-document-screen.dart';
 import 'package:authenticator/features/settings/presentation/support-screen.dart';
 import 'package:authenticator/features/settings/settings-local-store.dart';
@@ -164,7 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _openHowToUse() {
     return Navigator.of(
       context,
-    ).push(MaterialPageRoute(builder: (_) => const _HowToUseScreen()));
+    ).push(MaterialPageRoute(builder: (_) => const HowToUseScreen()));
   }
 
   Future<void> _openAppIconSelection() {
@@ -522,121 +523,6 @@ class _SettingsIconTile extends StatelessWidget {
       child: Icon(icon, color: AppColors.white, size: 20),
     );
   }
-}
-
-class _HowToUseScreen extends StatelessWidget {
-  const _HowToUseScreen();
-
-  static const _topics = [
-    _GuideTopic(
-      'Add an authenticator account',
-      'Choose Accounts, tap Add new, then scan a QR code or fill the manual form to save the provider, account name, and secret.',
-    ),
-    _GuideTopic(
-      'Scan a QR code',
-      'Open the QR scanner and point the camera at an otpauth setup code. Review the parsed account before saving it to the vault.',
-    ),
-    _GuideTopic(
-      'Copy a one-time code',
-      'Open the Accounts tab and use the overflow menu on any account card to copy the current OTP code when you need it.',
-    ),
-    _GuideTopic(
-      'Save passwords',
-      'Open Passwords, pick a template or add a custom entry, then save the service name, account name, password, and notes.',
-    ),
-    _GuideTopic(
-      'Change your PIN',
-      'Open App security in Settings whenever you need to create a PIN, verify it, or replace it with a new one.',
-    ),
-    _GuideTopic(
-      'Use iCloud sync',
-      'Open Sync in Settings to upload the current vault to iCloud or download the latest vault stored in your private CloudKit database.',
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text('How to use'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Quick guides',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Learn the core flows without leaving the app.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  for (final topic in _topics) ...[
-                    _GuideTopicCard(topic: topic),
-                    if (topic != _topics.last)
-                      const SizedBox(height: AppSpacing.md),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GuideTopicCard extends StatelessWidget {
-  const _GuideTopicCard({required this.topic});
-
-  final _GuideTopic topic;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.appThemeColors.surface,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          iconColor: context.appThemeColors.textSecondary,
-          collapsedIconColor: context.appThemeColors.textSecondary,
-          title: Text(
-            topic.title,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          children: [
-            Text(topic.body, style: Theme.of(context).textTheme.bodyMedium),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GuideTopic {
-  const _GuideTopic(this.title, this.body);
-
-  final String title;
-  final String body;
 }
 
 class _SecuritySettingsScreen extends StatefulWidget {
