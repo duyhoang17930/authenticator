@@ -71,16 +71,34 @@ class _AppLockScreenState extends State<AppLockScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isLandscape = constraints.maxWidth > constraints.maxHeight;
+            final isCompactHeight = constraints.maxHeight < 680;
+            final topPadding = isCompactHeight ? 12.0 : 32.0;
+            final bottomPadding = isCompactHeight ? 8.0 : 24.0;
+
             return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 900),
-                  child: isLandscape
-                      ? _buildLandscapeLayout(context)
-                      : _buildPortraitLayout(context),
-                ),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                topPadding,
+                20,
+                bottomPadding,
               ),
+              child: isLandscape
+                  ? Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 900),
+                        child: _buildLandscapeLayout(context),
+                      ),
+                    )
+                  : _buildPortraitLayout(
+                      context,
+                      minHeight: constraints.maxHeight -
+                          topPadding -
+                          bottomPadding,
+                      isCompactHeight: isCompactHeight,
+                      headerGap: isCompactHeight
+                          ? AppSpacing.xl
+                          : AppSpacing.huge,
+                    ),
             );
           },
         ),
@@ -88,41 +106,57 @@ class _AppLockScreenState extends State<AppLockScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, {bool isCompact = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Enter PIN',
-          style: Theme.of(context).textTheme.displayLarge,
+          style: isCompact
+              ? Theme.of(context).textTheme.headlineLarge
+              : Theme.of(context).textTheme.displayLarge,
         ),
-        const SizedBox(height: AppSpacing.md),
+        SizedBox(height: isCompact ? AppSpacing.sm : AppSpacing.md),
         Text(
           'Unlock Authenticator',
-          style: Theme.of(context).textTheme.bodyMedium,
+          style: isCompact
+              ? Theme.of(context).textTheme.bodySmall
+              : Theme.of(context).textTheme.bodyMedium,
         ),
       ],
     );
   }
 
-  Widget _buildIndicatorAndError(BuildContext context) {
+  Widget _buildIndicatorAndError(
+    BuildContext context, {
+    bool isCompact = false,
+  }) {
     return Column(
       children: [
         Center(
           child: PinIndicator(
             length: _pin.length,
             hasError: _errorText != null,
+            padding: isCompact
+                ? const EdgeInsets.symmetric(horizontal: 20, vertical: 14)
+                : const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            spacing: isCompact ? 10 : 12,
+            filledSize: isCompact ? 14 : 16,
+            idleSize: isCompact ? 12 : 14,
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        SizedBox(height: isCompact ? AppSpacing.sm : AppSpacing.md),
         SizedBox(
-          height: 24,
+          height: isCompact ? 20 : 24,
           child: Center(
             child: Text(
               _errorText ?? '',
               style: Theme.of(
                 context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.red),
+              ).textTheme.bodyMedium?.copyWith(
+                color: AppColors.red,
+                fontSize: isCompact ? 13 : null,
+              ),
             ),
           ),
         ),
@@ -130,7 +164,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
     );
   }
 
-  Widget _buildKeypadArea(BuildContext context) {
+  Widget _buildKeypadArea(BuildContext context, {bool isCompact = false}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -138,17 +172,39 @@ class _AppLockScreenState extends State<AppLockScreen> {
           enabled: !_isVerifying,
           onDigit: _handleDigit,
           onBackspace: _handleBackspace,
+          buttonSize: isCompact ? 64 : 76,
+          gap: isCompact ? 8 : 16,
         ),
-        const SizedBox(height: AppSpacing.lg),
+        SizedBox(height: isCompact ? AppSpacing.sm : AppSpacing.lg),
         if (_canUseBiometrics) ...[
           TextButton.icon(
+            style: isCompact
+                ? TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                  )
+                : null,
             onPressed: _isVerifying ? null : _tryBiometricAuth,
             icon: const Icon(Icons.face_retouching_natural_rounded),
             label: const Text('Use Face ID / Biometrics'),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: isCompact ? 4 : AppSpacing.sm),
         ],
         TextButton(
+          style: isCompact
+              ? TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                )
+              : null,
           onPressed: _isVerifying ? null : () => _showForgotPinDialog(context),
           child: const Text('Forgot PIN?'),
         ),
@@ -156,16 +212,37 @@ class _AppLockScreenState extends State<AppLockScreen> {
     );
   }
 
-  Widget _buildPortraitLayout(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildHeader(context),
-        const SizedBox(height: AppSpacing.huge),
-        _buildIndicatorAndError(context),
-        const Spacer(),
-        Center(child: _buildKeypadArea(context)),
-      ],
+  Widget _buildPortraitLayout(
+    BuildContext context, {
+    required double minHeight,
+    required bool isCompactHeight,
+    required double headerGap,
+  }) {
+    return SingleChildScrollView(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 900,
+            minHeight: minHeight.clamp(0, double.infinity),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(context, isCompact: isCompactHeight),
+              SizedBox(height: headerGap),
+              _buildIndicatorAndError(context, isCompact: isCompactHeight),
+              SizedBox(height: isCompactHeight ? AppSpacing.md : AppSpacing.xl),
+              Center(
+                child: _buildKeypadArea(
+                  context,
+                  isCompact: isCompactHeight,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

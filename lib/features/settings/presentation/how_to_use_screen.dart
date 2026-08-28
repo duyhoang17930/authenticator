@@ -3,7 +3,6 @@ import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/features/settings/data/how_to_use_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class HowToUseScreen extends StatefulWidget {
   const HowToUseScreen({super.key});
@@ -513,30 +512,8 @@ class _HelpArticleDetail extends StatelessWidget {
           ),
           child: _BlockList(blocks: article.blocks),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        TextButton.icon(
-          onPressed: () => _openOriginal(context),
-          icon: const Icon(Icons.open_in_new_rounded),
-          label: const Text('Open original article'),
-        ),
       ],
     );
-  }
-
-  Future<void> _openOriginal(BuildContext context) async {
-    final uri = Uri.parse(article.sourceUrl);
-    final didLaunch = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!context.mounted) return;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            didLaunch ? 'Opened original article.' : 'Could not open original article.',
-          ),
-        ),
-      );
   }
 }
 

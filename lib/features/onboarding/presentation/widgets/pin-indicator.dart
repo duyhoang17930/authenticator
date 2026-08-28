@@ -3,17 +3,29 @@ import 'package:authenticator/core/constants/app_radius.dart';
 import 'package:flutter/material.dart';
 
 class PinIndicator extends StatelessWidget {
-  const PinIndicator({required this.length, required this.hasError, super.key});
+  const PinIndicator({
+    required this.length,
+    required this.hasError,
+    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+    this.spacing = 12,
+    this.filledSize = 16,
+    this.idleSize = 14,
+    super.key,
+  });
 
   final int length;
   final bool hasError;
+  final EdgeInsetsGeometry padding;
+  final double spacing;
+  final double filledSize;
+  final double idleSize;
 
   @override
   Widget build(BuildContext context) {
     final themeColors = context.appThemeColors;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      padding: padding,
       decoration: BoxDecoration(
         color: themeColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
@@ -36,12 +48,12 @@ class PinIndicator extends StatelessWidget {
               : themeColors.surfaceMuted;
 
           return Padding(
-            padding: EdgeInsets.only(right: index == 5 ? 0 : 12),
+            padding: EdgeInsets.only(right: index == 5 ? 0 : spacing),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOut,
-              width: isFilled ? 16 : 14,
-              height: isFilled ? 16 : 14,
+              width: isFilled ? filledSize : idleSize,
+              height: isFilled ? filledSize : idleSize,
               decoration: BoxDecoration(
                 color: dotColor,
                 shape: BoxShape.circle,

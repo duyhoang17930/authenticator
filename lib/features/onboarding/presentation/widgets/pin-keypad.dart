@@ -7,15 +7,19 @@ class PinKeypad extends StatelessWidget {
     required this.onDigit,
     required this.onBackspace,
     required this.enabled,
+    this.buttonSize = _defaultButtonSize,
+    this.gap = _defaultGap,
     super.key,
   });
 
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
   final bool enabled;
+  final double buttonSize;
+  final double gap;
 
-  static const _buttonSize = 76.0;
-  static const _gap = 16.0;
+  static const _defaultButtonSize = 76.0;
+  static const _defaultGap = 16.0;
 
   @override
   Widget build(BuildContext context) {
@@ -36,30 +40,30 @@ class PinKeypad extends StatelessWidget {
                 _DigitButton(
                   label: row[i],
                   enabled: enabled,
-                  size: _buttonSize,
+                  size: buttonSize,
                   onTap: () => onDigit(row[i]),
                 ),
-                if (i < row.length - 1) const SizedBox(width: _gap),
+                if (i < row.length - 1) SizedBox(width: gap),
               ],
             ],
           ),
-          const SizedBox(height: _gap),
+          SizedBox(height: gap),
         ],
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(width: _buttonSize, height: _buttonSize),
-            const SizedBox(width: _gap),
+            SizedBox(width: buttonSize, height: buttonSize),
+            SizedBox(width: gap),
             _DigitButton(
               label: '0',
               enabled: enabled,
-              size: _buttonSize,
+              size: buttonSize,
               onTap: () => onDigit('0'),
             ),
-            const SizedBox(width: _gap),
+            SizedBox(width: gap),
             SizedBox(
-              width: _buttonSize,
-              height: _buttonSize,
+              width: buttonSize,
+              height: buttonSize,
               child: Center(
                 child: _BackspaceButton(
                   enabled: enabled,
