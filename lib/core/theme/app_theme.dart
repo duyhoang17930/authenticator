@@ -90,6 +90,13 @@ abstract final class AppTheme {
         backgroundColor: Colors.transparent,
         modalBackgroundColor: colorScheme.surface,
       ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: scaffoldBackgroundColor,
+        foregroundColor: titleColor,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+      ),
       textTheme: base.textTheme.copyWith(
         displayLarge: TextStyle(
           fontSize: 36,

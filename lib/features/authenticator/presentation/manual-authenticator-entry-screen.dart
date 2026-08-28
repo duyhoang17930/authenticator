@@ -25,12 +25,12 @@ class _ManualAuthenticatorEntryScreenState
   final _issuerController = TextEditingController();
   final _accountController = TextEditingController();
   final _secretController = TextEditingController();
+  final _backupCodesController = TextEditingController();
   final _base32Service = Base32Service();
 
   TotpAlgorithm _algorithm = TotpAlgorithm.sha1;
   int _digits = 6;
   int _period = 30;
-  bool _showAdvanced = false;
 
   @override
   void initState() {
@@ -41,11 +41,10 @@ class _ManualAuthenticatorEntryScreenState
     _issuerController.text = draft.issuer;
     _accountController.text = draft.accountName;
     _secretController.text = draft.normalizedSecret;
+    _backupCodesController.text = draft.backupCodes;
     _algorithm = draft.algorithm;
     _digits = draft.digits;
     _period = draft.period;
-    _showAdvanced =
-        _algorithm != TotpAlgorithm.sha1 || _digits != 6 || _period != 30;
   }
 
   @override
@@ -53,21 +52,18 @@ class _ManualAuthenticatorEntryScreenState
     _issuerController.dispose();
     _accountController.dispose();
     _secretController.dispose();
+    _backupCodesController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.isEditing;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        title: Text(
-          widget.isEditing
-              ? 'Edit authenticator account'
-              : 'Add authenticator account',
-        ),
+        title: Text(isEditing ? 'Edit manually' : 'Enter manually'),
       ),
       body: SafeArea(
         child: Form(
@@ -80,81 +76,62 @@ class _ManualAuthenticatorEntryScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildTextField(
-                      controller: _issuerController,
-                      label: 'Service name',
-                      hint: 'ex: Google',
-                      validator: (value) {
-                        return value == null || value.trim().isEmpty
-                            ? 'Service name is required.'
-                            : null;
-                      },
+                    Text('General', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.normal)),
+                    const SizedBox(height: AppSpacing.md),
+                    _FormCard(
+                      children: [
+                        _ServiceField(
+                          controller: _issuerController,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        _FormDivider(),
+                        _FormTextField(
+                          controller: _accountController,
+                          label: 'Account name',
+                          isRequired: true,
+                          hint: 'ex: user@example.com',
+                          onChanged: (_) => setState(() {}),
+                          validator: (value) => value == null || value.trim().isEmpty ? 'Account name is required' : null,
+                        ),
+                        _FormDivider(),
+                        _FormTextField(
+                          controller: _secretController,
+                          label: 'Secret key',
+                          isRequired: true,
+                          hint: 'ex: MHKHSU37...',
+                          onChanged: (value) {
+                            setState(() {});
+                            final normalized = _base32Service.normalize(value);
+                            if (normalized == value) return;
+                            _secretController.value = TextEditingValue(
+                              text: normalized,
+                              selection: TextSelection.collapsed(offset: normalized.length),
+                            );
+                          },
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) return 'Secret key is required.';
+                            return _base32Service.isValid(_base32Service.normalize(value)) ? null : 'Invalid Base32 secret.';
+                          },
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _buildTextField(
-                      controller: _accountController,
-                      label: 'Account name',
-                      hint: 'ex: user@example.com',
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _buildTextField(
-                      controller: _secretController,
-                      label: 'Setup key',
-                      hint: 'Base32 secret',
-                      autocorrect: false,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Setup key is required.';
-                        }
-                        final normalized = _base32Service.normalize(value);
-                        return _base32Service.isValid(normalized)
-                            ? null
-                            : 'Setup key is not valid Base32.';
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Advanced options'),
-                      trailing: Icon(
-                        _showAdvanced
-                            ? Icons.expand_less_rounded
-                            : Icons.expand_more_rounded,
-                      ),
-                      onTap: () => setState(() => _showAdvanced = !_showAdvanced),
-                    ),
-                    if (_showAdvanced) ...[
-                      _buildDropdownCard<TotpAlgorithm>(
-                        label: 'Algorithm',
-                        value: _algorithm,
-                        items: TotpAlgorithm.values,
-                        labelBuilder: (value) => value.label,
-                        onChanged: (value) => setState(() => _algorithm = value),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      _buildDropdownCard<int>(
-                        label: 'Digits',
-                        value: _digits,
-                        items: const [6, 8],
-                        labelBuilder: (value) => value.toString(),
-                        onChanged: (value) => setState(() => _digits = value),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      _buildDropdownCard<int>(
-                        label: 'Period',
-                        value: _period,
-                        items: const [30, 60],
-                        labelBuilder: (value) => '$value sec',
-                        onChanged: (value) => setState(() => _period = value),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.xxl),
-                    AppPrimaryButton(
-                      label: widget.isEditing
-                          ? 'Review changes'
-                          : 'Review account',
-                      trailingIcon: Icons.arrow_forward_rounded,
-                      onPressed: _submit,
+                    const SizedBox(height: AppSpacing.xl),
+                    Text('Backup codes (Optional)', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.normal)),
+                    const SizedBox(height: AppSpacing.md),
+                    _FormCard(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                          child: TextFormField(
+                            controller: _backupCodesController,
+                            maxLines: 5,
+                            decoration: const InputDecoration(
+                              hintText: 'ex:\n1. 617 689\n2. 881 912\n3. ...',
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -163,56 +140,15 @@ class _ManualAuthenticatorEntryScreenState
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    String? Function(String?)? validator,
-    bool autocorrect = true,
-  }) {
-    return TextFormField(
-      controller: controller,
-      validator: validator,
-      autocorrect: autocorrect,
-      decoration: InputDecoration(labelText: label, hintText: hint),
-      onChanged: (value) {
-        if (controller != _secretController) return;
-
-        final normalized = _base32Service.normalize(value);
-        if (normalized == value) return;
-
-        controller.value = TextEditingValue(
-          text: normalized,
-          selection: TextSelection.collapsed(offset: normalized.length),
-        );
-      },
-    );
-  }
-
-  Widget _buildDropdownCard<T>({
-    required String label,
-    required T value,
-    required List<T> items,
-    required String Function(T value) labelBuilder,
-    required ValueChanged<T> onChanged,
-  }) {
-    return DropdownButtonFormField<T>(
-      initialValue: value,
-      decoration: InputDecoration(labelText: label),
-      items: items
-          .map(
-            (item) => DropdownMenuItem<T>(
-              value: item,
-              child: Text(labelBuilder(item)),
-            ),
-          )
-          .toList(),
-      onChanged: (newValue) {
-        if (newValue != null) onChanged(newValue);
-      },
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: AppPrimaryButton(
+            label: isEditing ? 'Save' : 'Add',
+            onPressed: _submit, // Always enabled, validation handles empty state
+          ),
+        ),
+      ),
     );
   }
 
@@ -224,6 +160,7 @@ class _ManualAuthenticatorEntryScreenState
       issuer: _issuerController.text.trim(),
       accountName: _accountController.text.trim(),
       secret: _base32Service.normalize(_secretController.text),
+      backupCodes: _backupCodesController.text.trim(),
       algorithm: _algorithm,
       digits: _digits,
       period: _period,
@@ -241,5 +178,146 @@ class _ManualAuthenticatorEntryScreenState
     if (savedDraft != null && mounted) {
       Navigator.of(context).pop(savedDraft);
     }
+  }
+}
+
+class _FormCard extends StatelessWidget {
+  const _FormCard({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+  }
+}
+
+class _FormDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return const Divider(height: 1, color: AppColors.separator);
+  }
+}
+
+class _ServiceField extends StatelessWidget {
+  const _ServiceField({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: AppColors.surfaceSoft,
+            foregroundColor: AppColors.textPrimary,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Center(child: Icon(Icons.key_rounded, size: 24)),
+                Positioned(
+                  right: -4,
+                  bottom: -4,
+                  child: Container(
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.surface),
+                    padding: const EdgeInsets.all(2),
+                    child: const CircleAvatar(
+                      radius: 8,
+                      backgroundColor: AppColors.bluePrimary,
+                      child: Icon(Icons.add, size: 12, color: AppColors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: TextFormField(
+              controller: controller,
+              onChanged: onChanged,
+              decoration: InputDecoration(
+                label: RichText(
+                  text: const TextSpan(
+                    text: 'Service name',
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
+                    children: [
+                      TextSpan(
+                        text: '*',
+                        style: TextStyle(color: AppColors.red),
+                      ),
+                    ],
+                  ),
+                ),
+                hintText: 'ex: Google',
+                border: InputBorder.none,
+                isDense: true,
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+              ),
+              validator: (value) => value == null || value.trim().isEmpty ? 'Service name required.' : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FormTextField extends StatelessWidget {
+  const _FormTextField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    this.validator,
+    this.onChanged,
+    this.isRequired = false,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final String? Function(String?)? validator;
+  final ValueChanged<String>? onChanged;
+  final bool isRequired;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: TextFormField(
+        controller: controller,
+        validator: validator,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          label: isRequired
+              ? RichText(
+                  text: TextSpan(
+                    text: label,
+                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 16),
+                    children: const [
+                      TextSpan(
+                        text: '*',
+                        style: TextStyle(color: AppColors.red),
+                      ),
+                    ],
+                  ),
+                )
+              : Text(label),
+          hintText: hint,
+          border: InputBorder.none,
+          isDense: true,
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+        ),
+      ),
+    );
   }
 }

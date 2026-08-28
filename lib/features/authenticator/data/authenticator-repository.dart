@@ -41,6 +41,7 @@ class LocalAuthenticatorRepository implements AuthenticatorRepository {
           digits: account.digits,
           period: account.period,
           iconKey: account.iconKey ?? normalizeAuthenticatorIconKey(account.issuer),
+          backupCodes: account.backupCodes,
         ),
       );
     }
@@ -77,6 +78,7 @@ class LocalAuthenticatorRepository implements AuthenticatorRepository {
           digits: draft.digits,
           period: draft.period,
           iconKey: draft.iconKey ?? normalizeAuthenticatorIconKey(draft.issuer),
+          backupCodes: draft.backupCodes,
           createdAt: existingAccount?.createdAt ?? now,
           updatedAt: now,
           sortIndex: index,

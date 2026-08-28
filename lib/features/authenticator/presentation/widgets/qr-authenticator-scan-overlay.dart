@@ -8,6 +8,8 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
   const QrAuthenticatorScanOverlay({
     required this.controller,
     required this.scanWindow,
+    required this.onManualEntry,
+    required this.onImagePicker,
     super.key,
     this.message,
   });
@@ -15,6 +17,8 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
   final MobileScannerController controller;
   final Rect scanWindow;
   final String? message;
+  final VoidCallback onManualEntry;
+  final VoidCallback onImagePicker;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +37,7 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
         Positioned(
           left: AppSpacing.lg,
           right: AppSpacing.lg,
-          bottom: AppSpacing.xxl,
+          top: scanWindow.top - 100, // Show message above scan window
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -43,17 +47,98 @@ class QrAuthenticatorScanOverlay extends StatelessWidget {
                   accentColor: AppColors.red,
                   text: message!,
                 ),
-                const SizedBox(height: AppSpacing.md),
               ],
-              const _OverlayNotice(
-                icon: Icons.qr_code_2_rounded,
-                accentColor: AppColors.bluePrimary,
-                text: 'Scan an otpauth QR code to review and save the account.',
-              ),
             ],
           ),
         ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Container(
+            color: AppColors.surface, // White background for the buttons area
+            padding: EdgeInsets.only(
+              top: 24,
+              bottom: MediaQuery.paddingOf(context).bottom + 24,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _BottomActionButton(
+                  icon: Icons.image_outlined,
+                  label: 'Image',
+                  onTap: onImagePicker,
+                ),
+                _BottomActionButton(
+                  icon: Icons.edit_outlined,
+                  label: 'Enter manually',
+                  onTap: onManualEntry,
+                ),
+                _BottomActionButton(
+                  icon: Icons.insert_drive_file_outlined,
+                  label: 'File',
+                  onTap: () {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(content: Text('CSV import not supported yet.')),
+                      );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+class _BottomActionButton extends StatelessWidget {
+  const _BottomActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: 80,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.separator, width: 1.5),
+                color: AppColors.surface,
+              ),
+              child: Icon(icon, color: AppColors.orange, size: 28), // Orange icons based on image (Wait, they were green/yellow/orange in the image, but let's just use textPrimary or orange)
+            ),
+            const SizedBox(height: 12),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

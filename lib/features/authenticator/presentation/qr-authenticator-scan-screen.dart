@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/authenticator-account-preview-screen.dart';
+import 'package:authenticator/features/authenticator/presentation/manual-authenticator-entry-screen.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/qr-authenticator-scan-overlay.dart';
+import 'package:authenticator/features/help/presentation/help_screen.dart';
 import 'package:authenticator/services/otpauth-parser.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class QrAuthenticatorScanScreen extends StatefulWidget {
@@ -35,10 +38,21 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: AppColors.white,
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
         title: const Text('Scan QR code'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const HelpScreen(),
+                ),
+              );
+            },
+          ),
           ValueListenableBuilder<MobileScannerState>(
             valueListenable: _controller,
             builder: (context, value, _) {
@@ -70,6 +84,8 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
               controller: _controller,
               scanWindow: scanWindow,
               message: _scanFeedback,
+              onManualEntry: _openManualSetup,
+              onImagePicker: _pickAndAnalyzeImage,
             ),
           );
         },
@@ -154,6 +170,47 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openManualSetup() async {
+    await _controller.stop();
+    if (!mounted) return;
+
+    final savedDraft = await Navigator.of(context).push<AuthenticatorAccountDraft>(
+      MaterialPageRoute(
+        builder: (_) => const ManualAuthenticatorEntryScreen(),
+      ),
+    );
+    if (!mounted) return;
+
+    if (savedDraft != null) {
+      Navigator.of(context).pop(savedDraft);
+      return;
+    }
+
+    await _controller.start();
+  }
+
+  Future<void> _pickAndAnalyzeImage() async {
+    try {
+      final picker = ImagePicker();
+      final file = await picker.pickImage(source: ImageSource.gallery);
+      if (file == null || !mounted) return;
+
+      final dynamic result = await _controller.analyzeImage(file.path);
+      final bool isSuccess = result == true || (result != null && result != false);
+      if (!isSuccess && mounted) {
+        _showMessage('No QR code found in this image.');
+      }
+      // Note: If result is BarcodeCapture, we could pass it to _handleDetection(result),
+      // but mobile_scanner usually triggers the onDetect callback automatically for analyzeImage anyway.
+      if (result != null && result != true && result != false) {
+        // Just in case it returned BarcodeCapture and didn't trigger onDetect
+        _handleDetection(result);
+      }
+    } catch (e) {
+      if (mounted) _showMessage('Could not analyze image.');
+    }
   }
 }
 
