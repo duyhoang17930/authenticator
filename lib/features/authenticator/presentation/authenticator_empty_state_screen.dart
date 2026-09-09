@@ -5,7 +5,6 @@ import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/manual-authenticator-entry-screen.dart';
 import 'package:authenticator/features/authenticator/presentation/qr-authenticator-scan-screen.dart';
 import 'package:authenticator/features/authenticator/presentation/totp-second-ticker.dart';
-import 'package:authenticator/features/authenticator/presentation/widgets/add-authenticator-account-sheet.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/authenticator-account-card.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/authenticator-empty-placeholder.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/authenticator-search-field.dart';
@@ -154,11 +153,7 @@ class _AuthenticatorEmptyStateScreenState
   }
 
   Future<void> _showAddAccountSheet() async {
-    await showAddAuthenticatorAccountSheet(
-      context,
-      onScanQrCode: _openQrScanner,
-      onManualSetup: () => _openManualSetup(),
-    );
+    await _openQrScanner();
   }
 
   Future<void> _openQrScanner() async {

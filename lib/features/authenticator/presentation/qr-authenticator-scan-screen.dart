@@ -5,12 +5,13 @@ import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/features/authenticator/presentation/authenticator-account-preview-screen.dart';
 import 'package:authenticator/features/authenticator/presentation/manual-authenticator-entry-screen.dart';
 import 'package:authenticator/features/authenticator/presentation/widgets/qr-authenticator-scan-overlay.dart';
-import 'package:authenticator/features/help/presentation/help_screen.dart';
+import 'package:authenticator/features/settings/presentation/how_to_use_screen.dart';
 import 'package:authenticator/services/otpauth-parser.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class QrAuthenticatorScanScreen extends StatefulWidget {
   const QrAuthenticatorScanScreen({super.key});
@@ -21,6 +22,8 @@ class QrAuthenticatorScanScreen extends StatefulWidget {
 }
 
 class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
+  static const _tipDismissedKey = 'scan_qr_tip_dismissed';
+
   final _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
     formats: const [BarcodeFormat.qrCode],
@@ -31,10 +34,48 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
   bool _isImporting = false;
   String? _scanFeedback;
 
+  bool _showTip = false;
+  Timer? _tipTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkTipVisibility();
+    });
+  }
+
   @override
   void dispose() {
+    _tipTimer?.cancel();
     unawaited(_controller.dispose());
     super.dispose();
+  }
+
+  Future<void> _checkTipVisibility() async {
+    if (!mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final dismissed = prefs.getBool(_tipDismissedKey) ?? false;
+    if (!mounted || dismissed) return;
+
+    setState(() => _showTip = true);
+    // Auto-dismiss after 12 seconds
+    _tipTimer = Timer(const Duration(seconds: 12), () {
+      if (mounted) setState(() => _showTip = false);
+    });
+  }
+
+  Future<void> _dismissTipForever() async {
+    _tipTimer?.cancel();
+    if (mounted) setState(() => _showTip = false);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_tipDismissedKey, true);
+  }
+
+  void _dismissTip() {
+    _tipTimer?.cancel();
+    if (mounted) setState(() => _showTip = false);
   }
 
   @override
@@ -42,16 +83,18 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
+        centerTitle: true,
         title: const Text('Scan QR code'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.help_outline_rounded),
+            icon: const Icon(Icons.menu_book_rounded),
+            tooltip: 'How to use',
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const HelpScreen()),
+                MaterialPageRoute(builder: (_) => const HowToUseScreen()),
               );
             },
           ),
@@ -61,8 +104,11 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
               final unavailable = value.torchState == TorchState.unavailable;
               final enabled = value.torchState == TorchState.on;
 
+              // Hide flash button entirely when device has no torch
+              if (unavailable) return const SizedBox.shrink();
+
               return IconButton(
-                onPressed: unavailable ? null : _controller.toggleTorch,
+                onPressed: _controller.toggleTorch,
                 icon: Icon(
                   enabled ? Icons.flash_on_rounded : Icons.flash_off_rounded,
                 ),
@@ -87,9 +133,12 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
               scanWindow: scanWindow,
               message: _scanFeedback,
               isImporting: _isImporting,
+              showTip: _showTip,
               onPickPhoto: _pickPhoto,
               onPickFile: _pickFile,
               onManualEntry: _openManualSetup,
+              onDismissTip: _dismissTip,
+              onDismissTipForever: _dismissTipForever,
             ),
           );
         },
@@ -98,10 +147,10 @@ class _QrAuthenticatorScanScreenState extends State<QrAuthenticatorScanScreen> {
   }
 
   Rect _scanWindowFor(Size size) {
-    final edge = (size.shortestSide * 0.68).clamp(160.0, 320.0).toDouble();
+    final edge = (size.shortestSide * 0.62).clamp(160.0, 280.0).toDouble();
 
     return Rect.fromCenter(
-      center: Offset(size.width / 2, size.height * 0.42),
+      center: Offset(size.width / 2, size.height * 0.34),
       width: edge,
       height: edge,
     );

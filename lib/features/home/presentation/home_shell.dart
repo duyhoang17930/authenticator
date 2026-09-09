@@ -103,25 +103,28 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: bottomInset + 96),
-              child: IndexedStack(index: _selectedIndex, children: screens),
+      body: SafeArea(
+        bottom: false, // bottom handled manually by nav bar insets
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: bottomInset + 96),
+                child: IndexedStack(index: _selectedIndex, children: screens),
+              ),
             ),
-          ),
-          Positioned(
-            left: AppSpacing.normal,
-            right: AppSpacing.normal,
-            bottom: bottomInset + AppSpacing.normal,
-            child: _FloatingHomeNavBar(
-              selectedIndex: _selectedIndex,
-              items: _items,
-              onSelected: (index) => setState(() => _selectedIndex = index),
+            Positioned(
+              left: AppSpacing.normal,
+              right: AppSpacing.normal,
+              bottom: bottomInset + AppSpacing.normal,
+              child: _FloatingHomeNavBar(
+                selectedIndex: _selectedIndex,
+                items: _items,
+                onSelected: (index) => setState(() => _selectedIndex = index),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

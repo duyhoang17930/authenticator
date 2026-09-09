@@ -2,6 +2,7 @@ import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/core/security/pin-verifier-service.dart';
 import 'package:authenticator/core/security/secure-storage-service.dart';
+import 'package:authenticator/features/help/presentation/help_screen.dart';
 import 'package:authenticator/features/onboarding/data/onboarding-local-store.dart';
 import 'package:authenticator/features/settings/presentation/app-icon-selection-screen.dart';
 import 'package:authenticator/features/settings/presentation/backup-restore-screen.dart';
@@ -92,6 +93,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     iconBackgroundColor: AppColors.orange,
                     title: 'How to use',
                     onTap: _openHowToUse,
+                  ),
+                  _SettingsRow(
+                    icon: Icons.menu_book_rounded,
+                    iconBackgroundColor: AppColors.bluePrimary,
+                    title: 'Help & Guides',
+                    subtitle: 'FAQs and setup guides for your accounts.',
+                    onTap: _openHelpAndGuides,
                     showDivider: false,
                   ),
                 ],
@@ -166,6 +174,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const HowToUseScreen()));
+  }
+
+  Future<void> _openHelpAndGuides() {
+    return Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const HelpScreen()));
   }
 
   Future<void> _openAppIconSelection() {

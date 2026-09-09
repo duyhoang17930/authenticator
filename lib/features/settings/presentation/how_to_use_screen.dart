@@ -38,9 +38,8 @@ class _HowToUseScreenState extends State<HowToUseScreen> {
             ),
             body: SafeArea(
               child: switch (snapshot.connectionState) {
-                ConnectionState.done when snapshot.hasData => _HowToUseContentView(
-                  bundle: snapshot.data!,
-                ),
+                ConnectionState.done when snapshot.hasData =>
+                  _HowToUseContentView(bundle: snapshot.data!),
                 ConnectionState.done => _LoadFailureState(
                   error: snapshot.error,
                   onRetry: () {
@@ -58,6 +57,8 @@ class _HowToUseScreenState extends State<HowToUseScreen> {
     );
   }
 }
+
+
 
 class _HowToUseContentView extends StatelessWidget {
   const _HowToUseContentView({required this.bundle});

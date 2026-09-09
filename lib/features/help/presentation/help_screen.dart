@@ -1,6 +1,7 @@
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/features/help/presentation/help_tab.dart';
 import 'package:authenticator/features/help/presentation/guides_tab.dart';
+import 'package:authenticator/features/settings/presentation/how_to_use_screen.dart';
 import 'package:flutter/material.dart';
 
 class HelpScreen extends StatelessWidget {
@@ -17,6 +18,17 @@ class HelpScreen extends StatelessWidget {
           elevation: 0,
           title: const Text('Help & Guides', style: TextStyle(color: AppColors.textPrimary)),
           iconTheme: const IconThemeData(color: AppColors.textPrimary),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.menu_book_rounded),
+              tooltip: 'How to use',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HowToUseScreen()),
+                );
+              },
+            ),
+          ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(60),
             child: Padding(

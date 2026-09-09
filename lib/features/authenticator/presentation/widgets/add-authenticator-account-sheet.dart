@@ -13,6 +13,7 @@ Future<void> showAddAuthenticatorAccountSheet(
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.45),
     builder: (sheetContext) {
       return SafeArea(
         child: Padding(
