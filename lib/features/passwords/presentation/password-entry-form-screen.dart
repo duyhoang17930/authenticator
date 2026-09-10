@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
+import 'package:authenticator/core/constants/bundled_icons.dart';
 import 'package:authenticator/core/widgets/app_primary_button.dart';
+import 'package:authenticator/core/widgets/favicon_icon.dart';
 import 'package:authenticator/data/models/authenticator-account-draft.dart';
 import 'package:authenticator/data/models/password-entry-draft.dart';
 import 'package:authenticator/features/passwords/presentation/password-generator-sheet.dart';
@@ -33,6 +37,8 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
   final _passwordController = TextEditingController();
   final _notesController = TextEditingController();
 
+  Timer? _urlDebounce;
+
   @override
   void initState() {
     super.initState();
@@ -48,8 +54,33 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
     _notesController.text = draft?.notes ?? '';
   }
 
+  void _onUrlChanged(String value) {
+    _urlDebounce?.cancel();
+
+    final rawUrl = value.trim();
+    if (rawUrl.isEmpty) {
+      if (mounted) setState(() {});
+      return;
+    }
+
+    final url = rawUrl.contains('://') ? rawUrl : 'https://$rawUrl';
+    final uri = Uri.tryParse(url);
+    final host = uri?.host ?? '';
+
+    // If the typed URL has a domain we already bundled, show it instantly
+    if (kBundledIconDomains.contains(host)) {
+      if (mounted) setState(() {});
+    } else {
+      // Otherwise, wait 500ms before triggering a potential network fetch
+      _urlDebounce = Timer(const Duration(milliseconds: 500), () {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
   @override
   void dispose() {
+    _urlDebounce?.cancel();
     _serviceController.dispose();
     _urlController.dispose();
     _usernameController.dispose();
@@ -97,6 +128,7 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
                         children: [
                           _ServiceField(
                             controller: _serviceController,
+                            urlController: _urlController,
                             onChanged: (_) => setState(() {}),
                           ),
                           _FormDivider(),
@@ -106,6 +138,7 @@ class _PasswordEntryFormScreenState extends State<PasswordEntryFormScreen> {
                             hint: 'ex: https://google.com',
                             keyboardType: TextInputType.url,
                             validator: _validateUrl,
+                            onChanged: _onUrlChanged,
                           ),
                           _FormDivider(),
                           _FormTextField(
@@ -261,28 +294,32 @@ class _FormDivider extends StatelessWidget {
 }
 
 class _ServiceField extends StatelessWidget {
-  const _ServiceField({required this.controller, required this.onChanged});
+  const _ServiceField({
+    required this.controller,
+    required this.urlController,
+    required this.onChanged,
+  });
 
   final TextEditingController controller;
+  final TextEditingController urlController;
   final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final themeColors = context.appThemeColors;
+    final rawUrl = urlController.text.trim();
+    final url = rawUrl.isEmpty
+        ? ''
+        : (rawUrl.contains('://') ? rawUrl : 'https://$rawUrl');
 
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: themeColors.surfaceSoft,
-            foregroundColor: themeColors.textPrimary,
-            child: Text(
-              controller.text.trim().isEmpty
-                  ? '+'
-                  : controller.text.trim().characters.first.toUpperCase(),
-            ),
+          FaviconIcon(
+            url: url,
+            label: controller.text.trim(),
+            size: 48,
+            borderRadius: 12,
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -316,6 +353,7 @@ class _FormTextField extends StatelessWidget {
     this.keyboardType,
     this.obscureText = false,
     this.trailing,
+    this.onChanged,
   });
 
   final TextEditingController controller;
@@ -325,6 +363,7 @@ class _FormTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final bool obscureText;
   final Widget? trailing;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -335,6 +374,7 @@ class _FormTextField extends StatelessWidget {
         validator: validator,
         keyboardType: keyboardType,
         obscureText: obscureText,
+        onChanged: onChanged,
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,

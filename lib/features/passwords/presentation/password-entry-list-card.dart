@@ -1,4 +1,5 @@
 import 'package:authenticator/core/constants/app_colors.dart';
+import 'package:authenticator/core/widgets/favicon_icon.dart';
 import 'package:authenticator/data/models/password-entry-draft.dart';
 import 'package:flutter/material.dart';
 
@@ -31,11 +32,7 @@ class PasswordEntryListCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: themeColors.surfaceSoft,
-              foregroundColor: themeColors.textPrimary,
-              child: Text(_monogram()),
-            ),
+            FaviconIcon(url: entry.url, label: entry.serviceName),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -60,12 +57,6 @@ class PasswordEntryListCard extends StatelessWidget {
     );
   }
 
-  String _monogram() {
-    if (entry.iconKey == 'microsoft') return 'MS';
-    if (entry.iconKey == 'github') return 'GH';
-    if (entry.iconKey == 'google') return 'G';
-    return entry.serviceName.isEmpty ? '?' : entry.serviceName.characters.first;
-  }
 
   String _subtitle() {
     if (entry.username.trim().isNotEmpty) return entry.username.trim();

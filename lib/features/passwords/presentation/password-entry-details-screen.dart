@@ -1,6 +1,7 @@
 import 'package:authenticator/core/constants/app_colors.dart';
 import 'package:authenticator/core/constants/app_spacing.dart';
 import 'package:authenticator/core/security/clipboard-security-service.dart';
+import 'package:authenticator/core/widgets/favicon_icon.dart';
 import 'package:authenticator/data/models/password-entry-draft.dart';
 import 'package:authenticator/features/passwords/presentation/password-entry-form-screen.dart';
 import 'package:authenticator/features/settings/settings-local-store.dart';
@@ -289,11 +290,11 @@ class _HeaderCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: context.appThemeColors.surfaceSoft,
-            foregroundColor: context.appThemeColors.textPrimary,
-            child: Text(_monogram()),
+          FaviconIcon(
+            url: entry.url,
+            label: entry.serviceName,
+            size: 56,
+            borderRadius: 14,
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -315,13 +316,6 @@ class _HeaderCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _monogram() {
-    if (entry.iconKey == 'microsoft') return 'MS';
-    if (entry.iconKey == 'github') return 'GH';
-    if (entry.iconKey == 'google') return 'G';
-    return entry.serviceName.isEmpty ? '?' : entry.serviceName.characters.first;
   }
 }
 
