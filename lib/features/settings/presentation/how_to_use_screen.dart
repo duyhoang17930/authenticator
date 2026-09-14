@@ -21,42 +21,46 @@ class _HowToUseScreenState extends State<HowToUseScreen> {
     _contentFuture = _repository.load();
   }
 
+  void _retry() {
+    if (!mounted) return;
+    setState(() {
+      _contentFuture = _repository.load();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<HowToUseContentBundle>(
-      future: _contentFuture,
-      builder: (context, snapshot) {
-        return DefaultTabController(
-          length: 2,
-          child: Scaffold(
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            appBar: AppBar(
-              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-              elevation: 0,
-              centerTitle: true,
-              title: const Text('How to use'),
-            ),
-            body: SafeArea(
-              child: switch (snapshot.connectionState) {
-                ConnectionState.done when snapshot.hasData =>
-                  _HowToUseContentView(bundle: snapshot.data!),
-                ConnectionState.done => _LoadFailureState(
-                  error: snapshot.error,
-                  onRetry: () {
-                    setState(() {
-                      _contentFuture = _repository.load();
-                    });
-                  },
-                ),
-                _ => const Center(child: CircularProgressIndicator.adaptive()),
-              },
-            ),
-          ),
-        );
-      },
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text('How to use'),
+      ),
+      body: SafeArea(
+        child: FutureBuilder<HowToUseContentBundle>(
+          future: _contentFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator.adaptive());
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return _LoadFailureState(
+                error: snapshot.error,
+                onRetry: _retry,
+              );
+            }
+            return _HowToUseContentView(bundle: snapshot.data!);
+          },
+        ),
+      ),
     );
   }
 }
+
+
+
 
 
 
@@ -71,53 +75,56 @@ class _HowToUseContentView extends StatelessWidget {
     final guidesCollection = bundle.collectionById('guides');
     final tabBarTheme = Theme.of(context).textTheme.titleLarge;
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 880),
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: context.appThemeColors.surface,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: TabBar(
-                  dividerColor: Colors.transparent,
-                  indicator: BoxDecoration(
-                    color: AppColors.blackButton,
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 880),
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: context.appThemeColors.surface,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  labelColor: AppColors.white,
-                  unselectedLabelColor: context.appThemeColors.textSecondary,
-                  labelStyle: tabBarTheme,
-                  unselectedLabelStyle: tabBarTheme,
-                  tabs: const [
-                    Tab(text: 'Help'),
-                    Tab(text: 'Guides'),
+                  child: TabBar(
+                    dividerColor: Colors.transparent,
+                    indicator: BoxDecoration(
+                      color: AppColors.blackButton,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    labelColor: AppColors.white,
+                    unselectedLabelColor: context.appThemeColors.textSecondary,
+                    labelStyle: tabBarTheme,
+                    unselectedLabelStyle: tabBarTheme,
+                    tabs: const [
+                      Tab(text: 'Help'),
+                      Tab(text: 'Guides'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 880),
+                child: TabBarView(
+                  children: [
+                    _HelpCollectionTab(collection: helpCollection),
+                    _GuidesCollectionTab(collection: guidesCollection),
                   ],
                 ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 880),
-              child: TabBarView(
-                children: [
-                  _HelpCollectionTab(collection: helpCollection),
-                  _GuidesCollectionTab(collection: guidesCollection),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
