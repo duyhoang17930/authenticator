@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="#preview">Screens</a> ·
   <a href="#features">Features</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#project-structure">Structure</a> ·
@@ -21,6 +22,29 @@
 
 **Authenticator** is a local-first Flutter app for two-factor codes and saved passwords. Everything stays on the
 device, behind a PIN or biometrics.
+
+<a id="preview"></a>
+
+## 🔐 From setup to daily use
+
+These Flutter screens use demo accounts and disposable sample codes.
+
+<table>
+  <tr>
+    <td align="center" width="20%"><a href=".github/assets/welcome.png"><img src=".github/assets/welcome.png" alt="Welcome" width="170"></a></td>
+    <td align="center" width="20%"><a href=".github/assets/pin.png"><img src=".github/assets/pin.png" alt="PIN setup" width="170"></a></td>
+    <td align="center" width="20%"><a href=".github/assets/accounts.png"><img src=".github/assets/accounts.png" alt="One-time codes" width="170"></a></td>
+    <td align="center" width="20%"><a href=".github/assets/generator.png"><img src=".github/assets/generator.png" alt="Password generator" width="170"></a></td>
+    <td align="center" width="20%"><a href=".github/assets/settings.png"><img src=".github/assets/settings.png" alt="Vault settings" width="170"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Welcome</b></sub></td>
+    <td align="center"><sub><b>PIN setup</b></sub></td>
+    <td align="center"><sub><b>One-time codes</b></sub></td>
+    <td align="center"><sub><b>Password generator</b></sub></td>
+    <td align="center"><sub><b>Vault settings</b></sub></td>
+  </tr>
+</table>
 
 <a id="features"></a>
 
