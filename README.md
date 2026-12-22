@@ -9,8 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="#-features">Features</a> ·
-  <a href="#-getting-started">Getting started</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#project-structure">Structure</a> ·
   <a href="docs/system-architecture.md">Architecture</a>
 </p>
 
@@ -20,6 +21,8 @@
 
 **Authenticator** is a local-first Flutter app for two-factor codes and saved passwords. Everything stays on the
 device, behind a PIN or biometrics.
+
+<a id="features"></a>
 
 ## ✨ Features
 
@@ -32,6 +35,18 @@ device, behind a PIN or biometrics.
 | 📋 **Safe clipboard** | Copied codes clear after 30 seconds and passwords after 60, both adjustable |
 | 📖 **2FA guides** | Step-by-step help for turning on 2FA on popular services |
 
+## 🧭 Everyday flow
+
+```mermaid
+flowchart LR
+  A["Unlock with PIN<br/>or biometrics"] --> B["Open your vault"]
+  B --> C["Copy a one-time code"]
+  B --> D["Find a saved password"]
+  B --> E["Export an encrypted backup"]
+```
+
+<a id="getting-started"></a>
+
 ## 🚀 Getting started
 
 ```bash
@@ -43,6 +58,8 @@ flutter run
 flutter analyze
 flutter test
 ```
+
+<a id="project-structure"></a>
 
 ## 🏗️ Project structure
 
